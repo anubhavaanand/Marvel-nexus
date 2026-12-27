@@ -163,3 +163,6 @@ reports/
 
 # Ignore root-level node_modules even when it is a symlink
 /node_modules
+
+# AI tooling
+.jules/
