@@ -38,6 +38,14 @@ vi.mock('./service-supabase', () => ({
           if (shouldError) return { error: { message: 'transient error' } }
           return {}
         },
+        neq: async () => {
+          if (shouldError) return { error: { message: 'transient error' } }
+          store.clear()
+          return {}
+        },
+      }),
+      update: () => ({
+        eq: async () => ({ error: null }),
       }),
     }),
   }),
@@ -47,6 +55,7 @@ import {
   createSessionToken,
   revokeSessionToken,
   validateSessionToken,
+  ensurePasswordEpochFresh,
   __resetDbModeForTest,
 } from './admin-sessions'
 
@@ -169,5 +178,38 @@ describe('probe deduplication (concurrency)', () => {
     expect(typeof a).toBe('string')
     expect(typeof b).toBe('string')
     expect(probeCount).toBe(1)
+  })
+})
+
+describe('ensurePasswordEpochFresh fail-closed (#660)', () => {
+  beforeEach(() => {
+    store.clear()
+    shouldError = false
+    probeCount = 0
+    __resetDbModeForTest()
+  })
+
+  afterEach(() => {
+    shouldError = false
+  })
+
+  it('revokes existing sessions when the stored-hash read fails', async () => {
+    const token = await createSessionToken()
+    await expect(validateSessionToken(token)).resolves.toBe(true)
+
+    shouldError = true
+    await ensurePasswordEpochFresh('right-password')
+    shouldError = false
+
+    await expect(validateSessionToken(token)).resolves.toBe(false)
+  })
+
+  it('keeps sessions valid on a genuine first run', async () => {
+    const token = await createSessionToken()
+    await expect(validateSessionToken(token)).resolves.toBe(true)
+
+    await ensurePasswordEpochFresh('right-password')
+
+    await expect(validateSessionToken(token)).resolves.toBe(true)
   })
 })

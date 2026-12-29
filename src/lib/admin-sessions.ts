@@ -14,8 +14,18 @@ function hashPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex')
 }
 
-async function readStoredPasswordHash(): Promise<string | null> {
-  if (!(await canUseSessionsTable())) return null
+type StoredPasswordHash =
+  | { ok: true; hash: string | null }
+  | { ok: false }
+
+/**
+ * Reads the stored ADMIN_PASSWORD hash, distinguishing "no row yet" from
+ * "the read itself failed". A failed read must not look like a first run:
+ * treating it as one would skip the epoch rotation and leave sessions issued
+ * under the old password valid (fail-open, #660).
+ */
+async function readStoredPasswordHash(): Promise<StoredPasswordHash> {
+  if (!(await canUseSessionsTable())) return { ok: false }
   try {
     const supabase = getServiceSupabase()
     const { data, error } = await supabase
@@ -23,11 +33,11 @@ async function readStoredPasswordHash(): Promise<string | null> {
       .select('password_hash')
       .eq('id', 1)
       .maybeSingle()
-    if (!error && data?.password_hash) return data.password_hash as string
+    if (error) return { ok: false }
+    return { ok: true, hash: (data?.password_hash as string | undefined) ?? null }
   } catch {
-    // Best effort; treat as unknown.
+    return { ok: false }
   }
-  return null
 }
 
 async function writeStoredPasswordHash(hash: string): Promise<void> {
@@ -51,12 +61,23 @@ export async function ensurePasswordEpochFresh(password: string): Promise<void> 
   const hash = hashPassword(password)
   const stored = await readStoredPasswordHash()
 
-  if (stored === null) {
+  if (!stored.ok) {
+    // Read failed. We cannot tell whether the password changed, so fail closed:
+    // rotate the epoch and revoke existing sessions rather than leaving them
+    // valid under a possibly-stale credential (#660).
+    await rotatePasswordEpoch()
+    await revokeAllSessions()
+    lastKnownPasswordHash = hash
+    return
+  }
+
+  if (stored.hash === null) {
+    // First-ever observation: record the hash, do not invalidate sessions.
     lastKnownPasswordHash = hash
     await writeStoredPasswordHash(hash)
     return
   }
-  if (stored === hash || lastKnownPasswordHash === hash) {
+  if (stored.hash === hash || lastKnownPasswordHash === hash) {
     lastKnownPasswordHash = hash
     return
   }
