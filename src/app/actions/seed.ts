@@ -9,6 +9,7 @@ import { getMCUPhase } from '@/lib/tmdb'
 import { getSafeErrorMessage } from '@/lib/error'
 import { slugifyAlias } from '@/lib/slugs'
 import { countAdminStats, type AdminStats } from '@/lib/admin-stats'
+import { pickClosestReleaseYear } from '@/lib/tmdb-match'
 
 export type { AdminStats }
 
@@ -306,7 +307,7 @@ export async function syncMoviesAction() {
       if (!response.ok) return
       const payload = (await response.json()) as { results?: Array<Record<string, unknown>> }
       const normalizedExpected = slugifyAlias(movie.title)
-      const match = (payload.results ?? []).find((candidate) => {
+      const titleMatches = (payload.results ?? []).filter((candidate) => {
         const tmdbTitle =
           typeof candidate.original_title === 'string'
             ? candidate.original_title
@@ -315,6 +316,9 @@ export async function syncMoviesAction() {
               : ''
         return tmdbTitle && slugifyAlias(tmdbTitle) === normalizedExpected
       })
+      // #665: a same-title remake can win when the title is matched alone.
+      // Prefer the candidate whose release year is closest to the seed entry.
+      const match = pickClosestReleaseYear(titleMatches, movie.release_date)
       if (!match) {
         log(`skipped ${movie.title}: no TMDB title match`)
         return
