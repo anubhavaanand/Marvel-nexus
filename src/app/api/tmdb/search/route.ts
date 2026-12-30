@@ -138,7 +138,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (!TMDB_API_KEY) {
-    return NextResponse.json({ error: 'TMDB API key not configured' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'TMDB API key not configured' },
+      { status: 503, headers: { 'Retry-After': '300' } },
+    )
   }
 
   try {
@@ -150,7 +153,10 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('TMDB search error:', error)
     if (error instanceof TmdbNotConfiguredError) {
-      return NextResponse.json({ error: 'TMDB API key not configured' }, { status: 500 })
+      return NextResponse.json(
+        { error: 'TMDB API key not configured' },
+        { status: 503, headers: { 'Retry-After': '300' } },
+      )
     }
     return NextResponse.json({ error: 'Failed to search TMDB' }, { status: 502 })
   }
