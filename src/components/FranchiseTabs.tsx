@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Shield,
@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import type { Hero } from '@/lib/supabase'
 import HeroCard from '@/components/HeroCard'
-import { HeroGridSkeleton } from '@/components/Skeleton'
 
 const PAGE_SIZE = 24
 const MAX_RENDERED = 96
@@ -157,50 +156,49 @@ export default function FranchiseTabs({ data }: FranchiseTabsProps) {
         ))}
       </div>
 
-      <Suspense fallback={<HeroGridSkeleton count={8} />}>
-        <div className="mt-8">
-          {activeHeroes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center">
-              <div className="w-14 h-14 rounded-2xl glass flex items-center justify-center mb-4">
-                <Shield className="w-7 h-7 text-[var(--meta)]" />
-              </div>
-              <p className="text-lg font-medium text-[var(--fg)]">
-                No heroes found in this dimension
-              </p>
-              <p className="text-sm text-[var(--meta)] mt-2">
-                Check back later or seed the database
-              </p>
+      {/* #592: nothing inside suspends (no lazy component, no use()), so this
+          boundary could never show its fallback — it was dead configuration that
+          implied streaming behaviour the component does not have. The route's
+          loading.tsx / app/loading.tsx cover the real loading state. */}
+      <div className="mt-8">
+        {activeHeroes.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-14 h-14 rounded-2xl glass flex items-center justify-center mb-4">
+              <Shield className="w-7 h-7 text-[var(--meta)]" />
             </div>
-          ) : (
-            <div key={activeTab}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {visibleHeroes.map((hero, index) => (
-                  <HeroCard key={hero.id} hero={hero} index={index} />
-                ))}
-              </div>
-              {activeHeroes.length > visibleCount && visibleCount < MAX_RENDERED && (
-                <div className="flex justify-center mt-10">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      setVisibleCount((count) => Math.min(count + PAGE_SIZE, MAX_RENDERED))
-                    }
-                  >
-                    Load more ({Math.min(activeHeroes.length, MAX_RENDERED) - visibleCount}{' '}
-                    remaining)
-                  </Button>
-                </div>
-              )}
-              {activeHeroes.length > MAX_RENDERED && (
-                <p className="text-center text-[var(--meta)] text-sm mt-6">
-                  Showing {MAX_RENDERED} of {activeHeroes.length} — refine your search to see the
-                  rest.
-                </p>
-              )}
+            <p className="text-lg font-medium text-[var(--fg)]">
+              No heroes found in this dimension
+            </p>
+            <p className="text-sm text-[var(--meta)] mt-2">Check back later or seed the database</p>
+          </div>
+        ) : (
+          <div key={activeTab}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {visibleHeroes.map((hero, index) => (
+                <HeroCard key={hero.id} hero={hero} index={index} />
+              ))}
             </div>
-          )}
-        </div>
-      </Suspense>
+            {activeHeroes.length > visibleCount && visibleCount < MAX_RENDERED && (
+              <div className="flex justify-center mt-10">
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    setVisibleCount((count) => Math.min(count + PAGE_SIZE, MAX_RENDERED))
+                  }
+                >
+                  Load more ({Math.min(activeHeroes.length, MAX_RENDERED) - visibleCount} remaining)
+                </Button>
+              </div>
+            )}
+            {activeHeroes.length > MAX_RENDERED && (
+              <p className="text-center text-[var(--meta)] text-sm mt-6">
+                Showing {MAX_RENDERED} of {activeHeroes.length} — refine your search to see the
+                rest.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
