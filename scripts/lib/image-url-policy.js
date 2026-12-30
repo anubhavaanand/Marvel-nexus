@@ -137,9 +137,10 @@ function isAllowedImageUrl(value) {
     // unsplash.com.evil.example and notunsplash.com.
     if (host === allowedHost) return true
   }
-  // Supabase storage hosts are *.supabase.co (and the bare host), but only
-  // /storage/** paths (#773 keeps an explicit wildcard rule here).
-  if (host === 'supabase.co' || host.endsWith('.supabase.co')) {
+  // Supabase storage hosts are *.supabase.co only, and only /storage/** paths
+  // (#671: next/image's *.supabase.co pattern does not match the apex, so the
+  // bare host must not be accepted here).
+  if (host.endsWith('.supabase.co')) {
     return url.pathname.startsWith('/storage/')
   }
 
