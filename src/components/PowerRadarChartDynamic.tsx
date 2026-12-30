@@ -12,7 +12,7 @@ const PowerRadarChart = dynamic(() => import('@/components/PowerRadarChart'), {
         <span className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse" aria-hidden="true" />
         Power Analysis
       </h3>
-      <div className="h-72 w-full h-full skeleton flex items-center justify-center">
+      <div className="h-72 w-full skeleton flex items-center justify-center">
         <span className="text-xs text-neutral-500 font-roboto-mono">
           INITIALIZING_DIAGNOSTICS...
         </span>
