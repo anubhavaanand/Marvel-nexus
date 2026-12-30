@@ -3,7 +3,7 @@ import { checkAdminAuthAction } from '@/app/actions/admin'
 import { getAllHeroesForAdmin, type Hero } from '@/lib/supabase'
 import AdminClient from '@/components/AdminClient'
 import AdminLogin from '@/components/AdminLogin'
-import { getAdminStatsAction, type AdminStats } from '@/app/actions/seed'
+import { countAdminStats, type AdminStats } from '@/lib/admin-stats'
 
 // Admin page — noindex so search engines never surface the control panel.
 // The auth gate runs before any hero data is fetched, so locked content is
@@ -31,11 +31,12 @@ export default async function AdminPage() {
 
   let initialStats: AdminStats | null = null
   let statsError: string | null = null
-  // Only fetch admin stats for authenticated admins; never invoke the
-  // authenticated-only action for unauthenticated visitors.
+  // #668: the page has already validated the session above, so count the rows
+  // directly instead of calling an action that validates the same session a
+  // second time (two session-table queries plus the password-epoch query).
   if (isAuthenticated) {
     try {
-      const result = await getAdminStatsAction()
+      const result = await countAdminStats()
       if (result.ok) initialStats = result.stats
       else statsError = result.error || 'Failed to load admin stats.'
     } catch (error) {

@@ -8,6 +8,9 @@ import { checkAdminAuthAction } from './admin'
 import { getMCUPhase } from '@/lib/tmdb'
 import { getSafeErrorMessage } from '@/lib/error'
 import { slugifyAlias } from '@/lib/slugs'
+import { countAdminStats, type AdminStats } from '@/lib/admin-stats'
+
+export type { AdminStats }
 
 async function requireAdmin(): Promise<void> {
   const authed = await checkAdminAuthAction()
@@ -442,17 +445,11 @@ export async function createCanonEventsAction() {
   }
 }
 
-export interface AdminStats {
-  heroes: number
-  movies: number
-  canonEvents: number
-  heroMovieLinks: number
-  franchises: number
-  latencyMs: number
-}
-
 /**
  * Live counts for the admin dashboard, replacing the old hardcoded numbers.
+ *
+ * #668: the counting itself lives in `@/lib/admin-stats` so the admin page can
+ * call it directly after its own session check, without a second validation.
  */
 export async function getAdminStatsAction(): Promise<
   { ok: true; stats: AdminStats } | { ok: false; error: string }
@@ -466,37 +463,5 @@ export async function getAdminStatsAction(): Promise<
     console.warn(`getAdminStatsAction rate-limited: ${rateLimit.error}`)
     return { ok: false, error: rateLimit.error ?? 'Too many requests. Please try again later.' }
   }
-  let supabase: ReturnType<typeof getServiceSupabase>
-  try {
-    supabase = getServiceSupabase()
-  } catch {
-    console.error('getAdminStatsAction: Supabase service client is not configured')
-    return { ok: false, error: 'Service not configured' }
-  }
-  const startedAt = Date.now()
-  const [heroes, movies, canonEvents, heroMovieLinks, franchiseRows] = await Promise.all([
-    supabase.from('heroes').select('*', { count: 'exact', head: true }),
-    supabase.from('movies').select('*', { count: 'exact', head: true }),
-    supabase.from('canon_events').select('*', { count: 'exact', head: true }),
-    supabase.from('hero_movies').select('*', { count: 'exact', head: true }),
-    supabase.from('heroes').select('franchise'),
-  ])
-  const error =
-    heroes.error ?? movies.error ?? canonEvents.error ?? heroMovieLinks.error ?? franchiseRows.error
-  if (error) {
-    console.error('getAdminStatsAction query failed:', error)
-    return { ok: false, error: getSafeErrorMessage(error, 'Failed to load admin stats') }
-  }
-  const franchises = new Set((franchiseRows.data ?? []).map((row) => row.franchise)).size
-  return {
-    ok: true,
-    stats: {
-      heroes: heroes.count ?? 0,
-      movies: movies.count ?? 0,
-      canonEvents: canonEvents.count ?? 0,
-      heroMovieLinks: heroMovieLinks.count ?? 0,
-      franchises,
-      latencyMs: Date.now() - startedAt,
-    },
-  }
+  return countAdminStats()
 }
