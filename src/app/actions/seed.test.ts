@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED_MOVIES } from '@/lib/seed-data'
+import { pickClosestReleaseYear } from '@/lib/tmdb-match'
 
 // Narrow in-memory double for Supabase that records persisted state, so tests
 // assert on outcomes (what got written) rather than mock call wiring.
@@ -150,5 +151,23 @@ describe('syncMoviesAction phase sync', () => {
     expect(result.enriched).toBe(0)
     // no movie gained a tmdb_id
     expect([...db.values()].every((r) => r.tmdb_id === undefined)).toBe(true)
+  })
+})
+
+describe('TMDB release-year matching (#665)', () => {
+  it('prefers the candidate whose year matches the seed year', () => {
+    expect(
+      pickClosestReleaseYear(
+        [
+          { id: 1, title: 'Dune', release_date: '1984-12-14' },
+          { id: 2, title: 'Dune', release_date: '2021-10-22' },
+        ],
+        '2021-10-22',
+      )?.id,
+    ).toBe(2)
+  })
+
+  it('falls back to the first match when the seed year is absent', () => {
+    expect(pickClosestReleaseYear([{ id: 1 }, { id: 2 }], null)?.id).toBe(1)
   })
 })
