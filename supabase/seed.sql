@@ -40,7 +40,9 @@ SELECT v.title, v.release_date, v.phase, v.poster_url
 ON CONFLICT (title) DO UPDATE SET
   release_date = EXCLUDED.release_date,
   phase = EXCLUDED.phase,
-  poster_url = EXCLUDED.poster_url;
+  -- The curated rows ship no poster, so never overwrite a poster that TMDB
+  -- enrichment already populated (#691/#667).
+  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), movies.poster_url);
 
 -- Heroes (curated demo set; actor names included)
 -- Idempotent AND convergent (#667): existing rows are updated to the curated

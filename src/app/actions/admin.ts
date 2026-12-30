@@ -178,17 +178,25 @@ export async function updateHeroAction(
     }
   }
 
-  // Read the current slug before updating so we can revalidate the old URL.
-  const { data: existingRow } = await supabase
-    .from('heroes')
-    .select('slug')
-    .eq('id', id)
-    .maybeSingle()
-  const oldSlug = (existingRow as { slug?: string } | null)?.slug
-
-  // Recompute slug when alias changes to keep URLs consistent
+  // #585: the old slug only needs revalidating when the slug can actually
+  // change, i.e. when the alias is part of this update. Skipping the lookup
+  // otherwise removes a database round trip from every unrelated hero save.
+  let oldSlug: string | undefined
   let slug: string | undefined
   if (sanitized.alias) {
+    const { data: existingRow, error: slugLookupError } = await supabase
+      .from('heroes')
+      .select('slug')
+      .eq('id', id)
+      .maybeSingle()
+    if (slugLookupError) {
+      // #585: surface the failure instead of silently losing the old URL's
+      // revalidation (the exact bug #416 again, but invisible).
+      console.warn('updateHeroAction: could not read the current slug:', slugLookupError)
+    }
+    oldSlug = (existingRow as { slug?: string } | null)?.slug
+
+    // Recompute slug when alias changes to keep URLs consistent
     slug = slugifyAlias(sanitized.alias)
     // Check for collision with another hero (exclude current hero by id)
     const { data: existing } = await supabase
