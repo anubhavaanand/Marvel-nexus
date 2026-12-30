@@ -90,7 +90,7 @@ ALTER TABLE seed_runs ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS canon_events (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     hero_id UUID REFERENCES heroes(id) ON DELETE CASCADE,
-    movie_id UUID REFERENCES movies(id),
+    movie_id UUID REFERENCES movies(id) ON DELETE CASCADE,
     description TEXT NOT NULL,
     is_fixed_point BOOLEAN DEFAULT FALSE,
     glitch_level INTEGER DEFAULT 5 CHECK (glitch_level >= 1 AND glitch_level <= 10),
