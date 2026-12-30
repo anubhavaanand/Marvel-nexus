@@ -6,7 +6,6 @@
 const ALLOWED_IMAGE_HOSTS = new Set([
   'image.tmdb.org',
   'images.unsplash.com',
-  'unsplash.com',
   'cdn.myanimelist.net',
   'static.wikia.nocookie.net',
 ])

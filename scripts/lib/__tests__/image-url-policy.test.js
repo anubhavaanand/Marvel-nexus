@@ -102,7 +102,9 @@ describe('isAllowedImageUrl', () => {
   it('allows known good image hosts', () => {
     expect(isAllowedImageUrl('https://image.tmdb.org/t/p/w500/x.jpg')).toBe(true)
     expect(isAllowedImageUrl('https://images.unsplash.com/photo-123')).toBe(true)
-    expect(isAllowedImageUrl('https://unsplash.com/photo-123')).toBe(true)
+    // #657: the unsplash.com apex is not in next/image remotePatterns, so an
+    // accepted URL would render as a broken image.
+    expect(isAllowedImageUrl('https://unsplash.com/photo-123')).toBe(false)
     expect(isAllowedImageUrl('https://cdn.myanimelist.net/images/anime/123.jpg')).toBe(true)
     expect(isAllowedImageUrl('https://static.wikia.nocookie.net/marvel/images/x.jpg')).toBe(true)
   })
