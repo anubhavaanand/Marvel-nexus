@@ -98,7 +98,7 @@ export default function TimelineSagaTabs({ phases }: { phases: Record<string, Mo
             role="tab"
             id={`tab-${t.key}`}
             aria-selected={saga === t.key}
-            aria-controls={`tabpanel-${t.key}`}
+            aria-controls="timeline-tabpanel"
             tabIndex={saga === t.key ? 0 : -1}
             onClick={() => setSaga(t.key)}
             onKeyDown={(e) => handleKeyDown(e, t.key)}
@@ -113,7 +113,7 @@ export default function TimelineSagaTabs({ phases }: { phases: Record<string, Mo
       </div>
 
       <div
-        id={`tabpanel-${saga}`}
+        id="timeline-tabpanel"
         role="tabpanel"
         aria-labelledby={`tab-${saga}`}
         tabIndex={0}
