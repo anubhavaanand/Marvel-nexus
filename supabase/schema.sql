@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS heroes (
     powers TEXT[] DEFAULT '{}',
     weaknesses TEXT[] DEFAULT '{}',
     image_url TEXT DEFAULT '',
-    is_locked_content BOOLEAN DEFAULT FALSE,
+    -- #588: NOT NULL so a missing flag cannot hide a public hero behind the RLS policy.
+    is_locked_content BOOLEAN NOT NULL DEFAULT FALSE,
     slug TEXT,
     first_appearance_movie_id UUID REFERENCES movies(id),
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -202,19 +203,21 @@ ALTER TABLE admin_password_epoch ENABLE ROW LEVEL SECURITY;
 -- the previous IF NOT EXISTS guard saw them and skipped the upgrade, leaving
 -- locked content readable to anon. `DROP POLICY IF EXISTS` makes schema.sql
 -- converge on both fresh and pre-existing projects.
+--
+-- #588: IS NOT TRUE instead of NOT — a NULL flag must not hide a public hero.
 DROP POLICY IF EXISTS "Public read access" ON movies;
 CREATE POLICY "Public read access" ON movies FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Public read access" ON heroes;
-CREATE POLICY "Public read access" ON heroes FOR SELECT USING (NOT is_locked_content);
+CREATE POLICY "Public read access" ON heroes FOR SELECT USING (is_locked_content IS NOT TRUE);
 
 DROP POLICY IF EXISTS "Public read access" ON canon_events;
 CREATE POLICY "Public read access" ON canon_events FOR SELECT
-  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
+  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND h.is_locked_content IS NOT TRUE));
 
 DROP POLICY IF EXISTS "Public read access" ON hero_movies;
 CREATE POLICY "Public read access" ON hero_movies FOR SELECT
-  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
+  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND h.is_locked_content IS NOT TRUE));
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'movies' AND policyname = 'Service role full access') THEN

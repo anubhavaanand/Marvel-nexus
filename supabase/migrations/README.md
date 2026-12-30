@@ -33,6 +33,7 @@ Ordered SQL migrations for the Multiverse Archive schema. Filenames use a
 | `024_admin_password_epoch_rls.sql`                  | Locks `admin_password_epoch` to the service role: RLS + deny-anon policy + revoke anon/authenticated (#659).    |
 | `025_canon_events_movie_delete_cascade.sql`         | `ON DELETE CASCADE` for `canon_events.movie_id` so deleting a movie no longer fails on its canon events (#599). |
 | `026_heroes_name_alias_unique.sql`                  | Unique `(name, alias)` constraint so `seed.sql` can use `ON CONFLICT` upserts (#667).                           |
+| `027_is_locked_content_not_null.sql`                | Backfill `heroes.is_locked_content` and make it NOT NULL so the RLS policy treats missing as public (#588).     |
 
 ## How to apply
 
