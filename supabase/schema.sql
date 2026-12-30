@@ -49,7 +49,9 @@ CREATE TABLE IF NOT EXISTS heroes (
     slug TEXT,
     first_appearance_movie_id UUID REFERENCES movies(id),
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    -- #667: natural key so seed.sql (and any upsert) can target ON CONFLICT.
+    UNIQUE (name, alias)
 );
 
 -- ============================================

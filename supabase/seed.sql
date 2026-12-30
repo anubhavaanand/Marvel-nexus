@@ -24,8 +24,9 @@
 -- ============================================
 
 -- Movies (timeline + watch order need these)
--- Idempotent (#459): each row is inserted only when its title is absent, so a
--- partially seeded or partially failed database converges to the full set.
+-- Idempotent AND convergent (#667): rows that already exist are updated to the
+-- curated values, so a database holding a stale row ends up correct. Requires
+-- the movies_title_key unique constraint (migration 021).
 INSERT INTO movies (title, release_date, phase, poster_url)
 SELECT v.title, v.release_date, v.phase, v.poster_url
   FROM (VALUES
@@ -41,9 +42,19 @@ SELECT v.title, v.release_date, v.phase, v.poster_url
     ('Wonder Woman', '2017-06-02', NULL::text, ''),
     ('Spider-Man: Into the Spider-Verse', '2018-12-14', NULL::text, '')
   ) AS v(title, release_date, phase, poster_url)
- WHERE NOT EXISTS (SELECT 1 FROM movies m WHERE m.title = v.title);
+ON CONFLICT (title) DO UPDATE SET
+  release_date = EXCLUDED.release_date,
+  phase = EXCLUDED.phase,
+  -- The curated rows ship no poster, so never overwrite a poster that TMDB
+  -- enrichment already populated (#691/#667).
+  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), movies.poster_url);
 
 -- Heroes (curated demo set; actor names included)
+-- Idempotent AND convergent (#667): existing rows are updated to the curated
+-- content. Two fields are deliberately NOT clobbered:
+--   - actor_name is only filled in when the existing value is empty (#526)
+--   - is_locked_content is a protection flag, not content, and keeps its value
+-- Requires the heroes_name_alias_key unique constraint (migration 026).
 INSERT INTO heroes (name, alias, actor_name, franchise, origin_world, powers, weaknesses, image_url, is_locked_content)
 SELECT v.name, v.alias, v.actor_name, v.franchise, v.origin_world, v.powers, v.weaknesses, v.image_url, v.is_locked_content
   FROM (VALUES
@@ -80,9 +91,13 @@ SELECT v.name, v.alias, v.actor_name, v.franchise, v.origin_world, v.powers, v.w
 ('Monkey D. Luffy', 'Luffy', 'Mayumi Tanaka', 'Anime', 'Grand Line', ARRAY['Rubber body', 'Gum-Gum attacks', 'Haki', 'Gear transformations'], ARRAY['Water weakness', 'Naive nature'], '', false),
 ('Saitama', 'One Punch Man', 'Makoto Furukawa', 'Anime', 'Earth', ARRAY['Limitless strength', 'Speed', 'Invulnerability', 'Serious punch'], ARRAY['Boredom', 'No real challenge'], '', false),
   ) AS v(name, alias, actor_name, franchise, origin_world, powers, weaknesses, image_url, is_locked_content)
- WHERE NOT EXISTS (
-   SELECT 1 FROM heroes h WHERE h.name = v.name AND h.alias = v.alias
- );
+ON CONFLICT (name, alias) DO UPDATE SET
+  actor_name = COALESCE(NULLIF(heroes.actor_name, ''), EXCLUDED.actor_name),
+  franchise = EXCLUDED.franchise,
+  origin_world = EXCLUDED.origin_world,
+  powers = EXCLUDED.powers,
+  weaknesses = EXCLUDED.weaknesses,
+  image_url = EXCLUDED.image_url;
 
 -- Hero <-> movie links
 INSERT INTO hero_movies (hero_id, movie_id, role)

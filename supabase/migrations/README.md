@@ -32,6 +32,7 @@ Ordered SQL migrations for the Multiverse Archive schema. Filenames use a
 | `023_updated_at_columns.sql`                        | Adds `updated_at` + BEFORE UPDATE triggers to heroes/movies/canon_events/hero_movies (#603).                    |
 | `024_admin_password_epoch_rls.sql`                  | Locks `admin_password_epoch` to the service role: RLS + deny-anon policy + revoke anon/authenticated (#659).    |
 | `025_canon_events_movie_delete_cascade.sql`         | `ON DELETE CASCADE` for `canon_events.movie_id` so deleting a movie no longer fails on its canon events (#599). |
+| `026_heroes_name_alias_unique.sql`                  | Unique `(name, alias)` constraint so `seed.sql` can use `ON CONFLICT` upserts (#667).                           |
 
 ## How to apply
 
