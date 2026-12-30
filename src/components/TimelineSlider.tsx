@@ -21,6 +21,13 @@ const phaseColors: Record<string, string> = {
   'Phase 6': 'bg-cyan-500',
 }
 
+// #680: an unknown phase value must not produce the literal class "undefined".
+const PHASE_FALLBACK = 'bg-[var(--meta)]'
+
+function phaseColor(phase: string): string {
+  return phaseColors[phase] ?? PHASE_FALLBACK
+}
+
 export default function TimelineSlider({ movies, title = 'MCU Timeline' }: TimelineSliderProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -246,7 +253,7 @@ export default function TimelineSlider({ movies, title = 'MCU Timeline' }: Timel
                 {movie.phase && (
                   <div className="absolute top-3 left-3">
                     <Badge
-                      className={`${phaseColors[movie.phase]} text-white text-xs font-orbitron`}
+                      className={`${phaseColor(movie.phase)} text-white text-xs font-orbitron`}
                     >
                       {movie.phase}
                     </Badge>
@@ -279,7 +286,7 @@ export default function TimelineSlider({ movies, title = 'MCU Timeline' }: Timel
             {/* Timeline Dot */}
             <div className="flex justify-center -mt-2">
               <motion.div
-                className={`w-3 h-3 rounded-full ${movie.phase ? phaseColors[movie.phase] : 'bg-cyan-500'}`}
+                className={`w-3 h-3 rounded-full ${movie.phase ? phaseColor(movie.phase) : 'bg-cyan-500'}`}
                 whileHover={{ scale: 1.5 }}
                 style={{ boxShadow: '0 0 10px currentColor' }}
               />
