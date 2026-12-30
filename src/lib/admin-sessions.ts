@@ -14,9 +14,7 @@ function hashPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex')
 }
 
-type StoredPasswordHash =
-  | { ok: true; hash: string | null }
-  | { ok: false }
+type StoredPasswordHash = { ok: true; hash: string | null } | { ok: false }
 
 /**
  * Reads the stored ADMIN_PASSWORD hash, distinguishing "no row yet" from
