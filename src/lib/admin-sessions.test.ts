@@ -213,3 +213,40 @@ describe('ensurePasswordEpochFresh fail-closed (#660)', () => {
     await expect(validateSessionToken(token)).resolves.toBe(true)
   })
 })
+
+// #606: an expired row used to be left in the table until someone logged in,
+// so admin_sessions could grow without bound (and retained old token hashes).
+describe('expired session cleanup (#606)', () => {
+  beforeEach(() => {
+    store.clear()
+    shouldError = false
+    probeCount = 0
+    __resetDbModeForTest()
+  })
+
+  function backdateAllSessions() {
+    const past = new Date(Date.now() - 60_000).toISOString()
+    for (const row of store.values()) row.expires_at = past
+  }
+
+  it('deletes the expired row that validation just rejected', async () => {
+    const token = await createSessionToken()
+    backdateAllSessions()
+    expect(store.size).toBe(1)
+
+    await expect(validateSessionToken(token)).resolves.toBe(false)
+    // The delete is fire-and-forget; give it a tick to settle.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(store.size).toBe(0)
+  })
+
+  it('does not delete a session that is still valid', async () => {
+    const token = await createSessionToken()
+
+    await expect(validateSessionToken(token)).resolves.toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(store.size).toBe(1)
+  })
+})
