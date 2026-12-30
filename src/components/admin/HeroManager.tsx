@@ -364,7 +364,9 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
                     id="hero-actor"
                     value={editingHero.actor_name ?? ''}
                     onChange={(e) =>
-                      setEditingHero({ ...editingHero, actor_name: e.target.value || undefined })
+                      // #690: clearing the field sends null so the update stores NULL,
+                      // not an empty string.
+                      setEditingHero({ ...editingHero, actor_name: e.target.value || null })
                     }
                     className="w-full p-2 bg-black/40 border border-neutral-700 rounded text-white"
                   />

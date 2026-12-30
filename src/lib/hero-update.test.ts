@@ -49,6 +49,16 @@ describe('sanitizeHeroUpdate', () => {
     expect(result).not.toHaveProperty('first_appearance_movie_id')
   })
 
+  // #690: clearing the actor field must normalise to NULL, not ''.
+  it('normalises an empty actor_name to null', () => {
+    expect(sanitizeHeroUpdate(partial({ actor_name: '' }))).toEqual({ actor_name: null })
+    expect(sanitizeHeroUpdate(partial({ actor_name: '   ' }))).toEqual({ actor_name: null })
+    expect(sanitizeHeroUpdate(partial({ actor_name: null }))).toEqual({ actor_name: null })
+    expect(sanitizeHeroUpdate(partial({ actor_name: '  Robert Downey Jr. ' }))).toEqual({
+      actor_name: 'Robert Downey Jr.',
+    })
+  })
+
   it('rejects empty alias or name', () => {
     expect(sanitizeHeroUpdate(partial({ alias: '' }))).toBeNull()
     expect(sanitizeHeroUpdate(partial({ name: '   ' }))).toBeNull()
