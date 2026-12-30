@@ -155,9 +155,16 @@ describe('password epoch freshness (#683)', () => {
     epochRow.epoch = 0
     const token = await createSessionToken()
 
-    // Another process rotates the epoch.
+    // Another process rotates the epoch. #661 caches the epoch for a short
+    // window, so the change is only visible after that cache expires.
     epochRow.epoch = 1
+    vi.useFakeTimers()
+    vi.advanceTimersByTime(60_000)
 
-    await expect(validateSessionToken(token)).resolves.toBe(false)
+    try {
+      await expect(validateSessionToken(token)).resolves.toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
