@@ -45,6 +45,18 @@ function prune(now: number): void {
 }
 
 export function isRateLimited(key: string, limit: number, windowMs: number): boolean {
+  // #676: a non-positive or non-finite limit used to fall through to
+  // `timestamps.length >= limit` — with limit = 0 that is `0 >= 0`, so every
+  // call was rejected and a misconfigured budget silently blocked all traffic.
+  // Fail loudly at the boundary instead so the misconfiguration is visible.
+  if (!Number.isFinite(limit) || limit <= 0) {
+    throw new RangeError(`isRateLimited: limit must be a positive finite number, got ${limit}`)
+  }
+  if (!Number.isFinite(windowMs) || windowMs <= 0) {
+    throw new RangeError(
+      `isRateLimited: windowMs must be a positive finite number, got ${windowMs}`,
+    )
+  }
   const now = Date.now()
   if (now - lastPrune > PRUNE_INTERVAL_MS) {
     prune(now)

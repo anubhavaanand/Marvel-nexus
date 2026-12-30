@@ -166,3 +166,36 @@ describe('eviction order and expiry', () => {
     expect(isRateLimited('key-1', 1, 3_600_000)).toBe(false)
   })
 })
+
+// #676: limit <= 0 used to flow into `timestamps.length >= limit`, which is
+// always true — a misconfigured budget silently blocked all traffic. It must
+// fail loudly instead.
+describe('isRateLimited input validation (#676)', () => {
+  beforeEach(() => resetRateLimiter())
+
+  it('throws on a zero or negative limit', () => {
+    expect(() => isRateLimited('k', 0, 1000)).toThrow(RangeError)
+    expect(() => isRateLimited('k', -1, 1000)).toThrow(RangeError)
+    expect(() => isRateLimited('k', -0.5, 1000)).toThrow(RangeError)
+  })
+
+  it('throws on a non-finite limit', () => {
+    expect(() => isRateLimited('k', Number.NaN, 1000)).toThrow(RangeError)
+    expect(() => isRateLimited('k', Number.POSITIVE_INFINITY, 1000)).toThrow(RangeError)
+  })
+
+  it('throws on a non-positive window', () => {
+    expect(() => isRateLimited('k', 5, 0)).toThrow(RangeError)
+    expect(() => isRateLimited('k', 5, -100)).toThrow(RangeError)
+  })
+
+  it('names the offending limit in the error message', () => {
+    expect(() => isRateLimited('k', 0, 1000)).toThrow(/limit must be a positive finite number/)
+  })
+
+  it('does not create a bucket when the limit is rejected', () => {
+    const before = getRateLimiterSize()
+    expect(() => isRateLimited('bad-key', 0, 1000)).toThrow(RangeError)
+    expect(getRateLimiterSize()).toBe(before)
+  })
+})
