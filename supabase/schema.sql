@@ -195,20 +195,24 @@ ALTER TABLE hero_movies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_password_epoch ENABLE ROW LEVEL SECURITY;
 
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'movies' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON movies FOR SELECT USING (true);
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'heroes' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON heroes FOR SELECT USING (NOT is_locked_content);
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'canon_events' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON canon_events FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'hero_movies' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON hero_movies FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
-  END IF;
-END $$;
+-- #584: these policies are dropped and recreated unconditionally. A database
+-- created before #546 carries the old permissive `USING (true)` policies, and
+-- the previous IF NOT EXISTS guard saw them and skipped the upgrade, leaving
+-- locked content readable to anon. `DROP POLICY IF EXISTS` makes schema.sql
+-- converge on both fresh and pre-existing projects.
+DROP POLICY IF EXISTS "Public read access" ON movies;
+CREATE POLICY "Public read access" ON movies FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public read access" ON heroes;
+CREATE POLICY "Public read access" ON heroes FOR SELECT USING (NOT is_locked_content);
+
+DROP POLICY IF EXISTS "Public read access" ON canon_events;
+CREATE POLICY "Public read access" ON canon_events FOR SELECT
+  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
+
+DROP POLICY IF EXISTS "Public read access" ON hero_movies;
+CREATE POLICY "Public read access" ON hero_movies FOR SELECT
+  USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'movies' AND policyname = 'Service role full access') THEN
