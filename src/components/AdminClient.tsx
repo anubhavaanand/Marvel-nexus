@@ -121,19 +121,27 @@ export default function AdminPage({
     })
   }, [])
 
-  // Load last-seeded timestamps on mount so operators see history from
-  // previous sessions too, not just seeds run in this tab (#372).
+  // Load last-seeded timestamps once the admin is authenticated so operators
+  // see history from previous sessions too, not just seeds run in this tab
+  // (#372). #669: this must wait for authentication — the action calls
+  // requireAdmin(), so firing it on the login screen guaranteed a failed
+  // request and server-log noise on every unauthenticated page load.
   useEffect(() => {
+    if (!isAuthenticated) return
+    let cancelled = false
     const loadLastSeeded = async () => {
       try {
         const result = await getLastSeededStatusAction()
-        if (result.ok) setLastSeeded(result.lastSeeded)
+        if (!cancelled && result.ok) setLastSeeded(result.lastSeeded)
       } catch {
         // Non-fatal: the admin panel works without seed history.
       }
     }
     loadLastSeeded()
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated])
 
   const handleLogout = async () => {
     await logoutAdminAction()
