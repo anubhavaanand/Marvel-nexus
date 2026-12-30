@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "npm@11.x",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22"
   },
   "browserslist": [
     "> 0.5%",
