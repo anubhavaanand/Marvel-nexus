@@ -295,9 +295,13 @@ export default function TimelineSlider({ movies, title = 'MCU Timeline' }: Timel
         ))}
       </div>
 
-      {/* Fade edges */}
-      <div className="absolute top-0 bottom-0 left-0 w-12 bg-gradient-to-r from-[var(--bg)] to-transparent pointer-events-none" />
-      <div className="absolute top-0 bottom-0 right-0 w-12 bg-gradient-to-l from-[var(--bg)] to-transparent pointer-events-none" />
+      {/* Fade edges — only when there is overflow in that direction (#559) */}
+      {canScrollLeft && (
+        <div className="absolute top-0 bottom-0 left-0 w-12 bg-gradient-to-r from-[var(--bg)] to-transparent pointer-events-none" />
+      )}
+      {canScrollRight && (
+        <div className="absolute top-0 bottom-0 right-0 w-12 bg-gradient-to-l from-[var(--bg)] to-transparent pointer-events-none" />
+      )}
     </motion.div>
   )
 }
