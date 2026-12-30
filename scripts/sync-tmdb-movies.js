@@ -171,16 +171,41 @@ async function syncMovies() {
 
   // One batched upsert instead of a round trip per movie (#562). onConflict
   // tmdb_id means a re-run updates rather than colliding on the UNIQUE column.
+  //
+  // A batch can still fail on a *different* unique constraint — movies.title is
+  // UNIQUE too, so a TMDB row whose title matches an existing movie aborts the
+  // whole batch. The old per-row insert skipped such a row and carried on, so
+  // on batch failure fall back to one write per movie to keep that behaviour
+  // instead of losing every movie in the batch.
+  const writeOne = async (movie) => {
+    const { error } = await supabase.from('movies').upsert(movie, { onConflict: 'tmdb_id' })
+    if (error) {
+      // 23505 = unique violation: the title already belongs to another row.
+      if (error.code === '23505') {
+        console.log(`  ⏭️  Already exists: ${movie.title}`)
+      } else {
+        console.error(`  ❌ Failed: ${movie.title} — ${error.message}`)
+        failed++
+      }
+    } else {
+      inserted++
+    }
+  }
+
   if (dbMovies.length > 0) {
     const BATCH_SIZE = 100
     for (let i = 0; i < dbMovies.length; i += BATCH_SIZE) {
       const batch = dbMovies.slice(i, i + BATCH_SIZE)
       const { error } = await supabase.from('movies').upsert(batch, { onConflict: 'tmdb_id' })
-      if (error) {
-        console.error(`  ❌ Failed to write batch ${i / BATCH_SIZE + 1}: ${error.message}`)
-        failed += batch.length
-      } else {
+      if (!error) {
         inserted += batch.length
+        continue
+      }
+      console.warn(
+        `  ⚠️  Batch ${i / BATCH_SIZE + 1} failed (${error.message}); retrying per movie`,
+      )
+      for (const movie of batch) {
+        await writeOne(movie)
       }
     }
   }
