@@ -63,9 +63,10 @@ describe('tmdb search route', () => {
     expect(res.headers.get('retry-after')).toBe('60')
   })
 
-  // #666: a missing key is a configuration problem (500) and must be told apart
+  // #666: a missing key is a configuration problem and must be told apart
   // from an upstream failure by a typed error, not by comparing message strings.
-  it('returns 500 for a missing key instead of treating it as an upstream failure', async () => {
+  // #621: the configuration problem answers 503, not 500.
+  it('returns 503 for a missing key instead of treating it as an upstream failure', async () => {
     delete process.env.TMDB_API_KEY
     // Reload so the module-level TMDB_API_KEY is unset for this instance.
     vi.resetModules()
@@ -73,7 +74,8 @@ describe('tmdb search route', () => {
 
     const res = await GET(new NextRequest('http://localhost/api/tmdb/search?query=NoKey'))
 
-    expect(res.status).toBe(500)
+    expect(res.status).toBe(503)
+    expect(res.headers.get('retry-after')).toBe('300')
     expect((await res.json()).error).toBe('TMDB API key not configured')
   })
 
