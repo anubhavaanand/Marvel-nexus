@@ -276,7 +276,8 @@ export async function generateMetadata({ params }: PageProps) {
       openGraph: {
         title: `${hero.alias} | Multiverse Archive`,
         description: `${hero.name}${hero.origin_world ? ` from ${hero.origin_world}` : ''}`,
-        images: hero.image_url ? [hero.image_url] : [],
+        // #555: an empty array overrides the layout default OG image.
+        images: hero.image_url ? [hero.image_url] : ['/og-image.svg'],
       },
     }
   }
@@ -311,7 +312,8 @@ export async function generateMetadata({ params }: PageProps) {
     openGraph: {
       title: `${hero.alias} | Multiverse Archive`,
       description: `${hero.name}${hero.origin_world ? ` from ${hero.origin_world}` : ''}`,
-      images: hero.image_url ? [hero.image_url] : [],
+      // #555: an empty array overrides the layout default OG image.
+      images: hero.image_url ? [hero.image_url] : ['/og-image.svg'],
     },
   }
 }
