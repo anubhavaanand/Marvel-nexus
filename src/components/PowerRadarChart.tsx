@@ -78,10 +78,15 @@ function generatePowerStats(powers: string[]): PowerData[] {
   return powers
     .filter((power) => powerValues[power] !== undefined)
     .map((power) => ({
-      power: power.length > 15 ? power.substring(0, 12) + '...' : power,
+      power,
       value: powerValues[power],
       fullMark: 100,
     }))
+}
+
+/** Truncate the rendered tick only; the dataKey stays the full power name (#673). */
+function shortLabel(power: string): string {
+  return power.length > 15 ? power.substring(0, 12) + '...' : power
 }
 
 export default function PowerRadarChart({ powers, className = '' }: PowerRadarChartProps) {
@@ -160,6 +165,7 @@ export default function PowerRadarChart({ powers, className = '' }: PowerRadarCh
               <PolarGrid stroke="rgba(6, 182, 212, 0.2)" strokeWidth={1} />
               <PolarAngleAxis
                 dataKey="power"
+                tickFormatter={(value: string) => shortLabel(value)}
                 tick={{
                   fill: '#a1a1aa',
                   fontSize: 10,
