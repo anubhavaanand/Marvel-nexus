@@ -154,6 +154,7 @@ export default function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`nav-link ${isActive ? 'active' : ''}`}
                   >
                     <item.icon className="w-4 h-4" />
@@ -218,6 +219,7 @@ export default function Navbar() {
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
                         isActive
                           ? 'bg-[var(--accent)] text-[var(--accent-on)]'
@@ -247,7 +249,12 @@ export default function Navbar() {
           {navItems.map((item) => {
             const isActive = isItemActive(item.href)
             return (
-              <Link key={item.href} href={item.href} aria-label={item.label}>
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
+              >
                 <motion.div
                   className={`relative flex items-center justify-center w-11 h-11 rounded-full transition-colors ${
                     isActive
