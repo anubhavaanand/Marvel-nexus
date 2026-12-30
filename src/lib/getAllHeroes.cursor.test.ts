@@ -22,24 +22,35 @@ describe('getAllHeroes cursor pagination (#460)', () => {
   it('walks every hero exactly once when Supabase is not configured', async () => {
     const { getAllHeroes } = await loadWithoutSupabase()
 
-    const firstPage = await getAllHeroes({ pageSize: 5 })
-    expect(firstPage.length).toBe(5)
-
-    const collected = [...firstPage]
-    let cursor: string | undefined = String(firstPage[firstPage.length - 1].id)
-    for (let guard = 0; guard < 100 && cursor; guard += 1) {
+    // #664: a cursor walk must stay in cursor mode for the whole traversal.
+    // Starting with a page-mode call and then switching to a cursor mixes the
+    // two orderings (name vs id) and repeats or skips rows.
+    const collected = []
+    let cursor = '0'
+    for (let guard = 0; guard < 100; guard += 1) {
       const page = await getAllHeroes({ pageSize: 5, cursor })
       if (page.length === 0) break
       collected.push(...page)
       if (page.length < 5) break
-      cursor = String(page[page.length - 1].id)
+      const next = String(page[page.length - 1].id)
+      if (next === cursor) break
+      cursor = next
     }
 
     const ids = collected.map((h) => String(h.id))
     expect(new Set(ids).size).toBe(ids.length) // no repeated rows
-    const full = await getAllHeroes({ page: 1, pageSize: 1000 })
+    const full = await getAllHeroes({ pageSize: 1000, cursor: '0' })
     expect(collected.length).toBe(full.length) // nothing skipped
     expect(ids).toEqual([...ids].sort((a, b) => Number(a) - Number(b))) // ascending id
+  })
+
+  it('page mode is name-ordered with an id tiebreak (#664)', async () => {
+    const { getAllHeroes } = await loadWithoutSupabase()
+
+    const heroes = await getAllHeroes({ page: 1, pageSize: 1000 })
+    const names = heroes.map((h) => String(h.name))
+
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
   })
 
   it('returns an empty page past the last cursor', async () => {
