@@ -161,3 +161,11 @@ describe('NULL optional fields (#548)', () => {
     expect(sanitizeHeroUpdate(partial({ origin_world: '   ' }))).toBeNull()
   })
 })
+
+describe('supabase.co apex (#671)', () => {
+  it('rejects the bare apex host', () => {
+    expect(
+      sanitizeHeroUpdate(partial({ image_url: 'https://supabase.co/storage/v1/x.jpg' })),
+    ).toBeNull()
+  })
+})
