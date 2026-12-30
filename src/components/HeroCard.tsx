@@ -62,6 +62,9 @@ export default function HeroCard({ hero, index = 0 }: HeroCardProps) {
             alias={hero.alias}
             name={hero.actor_name || hero.name}
             priority={index < 6}
+            // #610: match the grid the card sits in (1 / sm:2 / lg:3 / xl:4) so
+            // next/image requests the right width instead of its 50vw/25vw default.
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
 
