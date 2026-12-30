@@ -21,11 +21,16 @@ function makeReferenceId(): string {
 }
 
 export default function Error({ error, reset }: ErrorPageProps) {
-  const [refId] = useState<string>(() => makeReferenceId())
+  // #582: Next.js supplies a digest that is stable across server and client.
+  // Falling back to a client-generated id keeps a reference for client-only
+  // errors, where digest is absent.
+  const [refId, setRefId] = useState<string>(() => error.digest ?? '')
 
   useEffect(() => {
+    const id = refId || makeReferenceId()
+    if (!refId) setRefId(id)
     // Log the full error details for operators; never render them to users.
-    console.error(`[error-boundary] reference=${refId}`, error)
+    console.error(`[error-boundary] reference=${id}`, error)
   }, [error, refId])
 
   return (
@@ -51,7 +56,7 @@ export default function Error({ error, reset }: ErrorPageProps) {
         >
           We couldn&apos;t load this reality. Please try again.
         </p>
-        <p className="text-xs text-[var(--muted)] mb-10 font-mono">Reference: {refId}</p>
+        <p className="text-xs text-[var(--muted)] mb-10 font-mono">Reference: {refId || '—'}</p>
         {/* Retry action */}
         <button onClick={reset} className="btn btn-primary">
           <RefreshCw className="w-4 h-4 mr-2" /> Retry
