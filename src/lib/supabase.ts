@@ -651,6 +651,14 @@ export interface GetAllHeroesOptions {
   cursor?: string
 }
 
+// #664: the two pagination modes are NOT interchangeable and must never be
+// mixed on one traversal:
+//   - `cursor` walks the table in id order (keyset on the primary key), which
+//     is the only stable ordering under concurrent inserts.
+//   - `page` is display order: alphabetical by name, with id as a tiebreak so
+//     equal names cannot shuffle between requests.
+// Pick one and stick to it. Mixing them repeats or skips rows.
+
 export async function getAllHeroes(options?: GetAllHeroesOptions): Promise<Hero[]> {
   const pageSize = Math.max(1, Math.min(options?.pageSize ?? 100, 1000))
   const page = Math.max(1, options?.page ?? 1)
@@ -670,8 +678,14 @@ export async function getAllHeroes(options?: GetAllHeroesOptions): Promise<Hero[
         .slice(0, pageSize)
       return enrichHeroesWithTmdb([...remaining])
     }
+    // #664: mirror the DB page branch (name order, id tiebreak) so demo mode
+    // and the database present heroes in the same sequence.
+    const byName = [...mockHeroes].sort(
+      (a, b) =>
+        String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)),
+    )
     const start = (page - 1) * pageSize
-    const slice = mockHeroes.slice(start, start + pageSize)
+    const slice = byName.slice(start, start + pageSize)
     return enrichHeroesWithTmdb([...slice])
   }
 
@@ -695,6 +709,8 @@ export async function getAllHeroes(options?: GetAllHeroesOptions): Promise<Hero[
     .from('heroes')
     .select('*')
     .order('name')
+    // #664: id tiebreak keeps the order stable for duplicate names.
+    .order('id')
     .range(from, from + pageSize - 1)
   const { data, error } = await query
 
