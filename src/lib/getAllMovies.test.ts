@@ -52,4 +52,13 @@ describe('getAllMovies ordering', () => {
     expect(sorted[3].release_date).toBe('')
     expect(sorted[4].release_date).toBeNull()
   })
+
+  // #579: mock rows must not all share tmdb_id 0 (UNIQUE column).
+  it('gives every mock movie a distinct negative tmdb_id', async () => {
+    const movies = await getAllMovies()
+    const ids = movies.map((m) => m.tmdb_id)
+
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids.every((id) => id < 0)).toBe(true)
+  })
 })

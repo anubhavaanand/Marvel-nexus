@@ -1057,9 +1057,13 @@ export async function getAllHeroesForAdmin(): Promise<Hero[]> {
   return data || []
 }
 
-const mockMovies: Movie[] = SEED_MOVIES.map((m): Movie => ({
+// #579: mock rows used to share tmdb_id 0, which collides with the UNIQUE
+// constraint on movies.tmdb_id and makes any tmdb_id-keyed dedupe treat every
+// seeded film as the same movie. Give each mock row a stable negative id
+// (real TMDB ids are positive), derived from its position in the seed list.
+const mockMovies: Movie[] = SEED_MOVIES.map((m, index): Movie => ({
   id: m.id,
-  tmdb_id: 0,
+  tmdb_id: -(index + 1),
   title: m.title,
   release_date: m.release_date ?? '',
   phase: m.phase as Movie['phase'],
