@@ -5,6 +5,7 @@ import PowerRadarChart from '@/components/PowerRadarChartDynamic'
 import CanonEventAlert from '@/components/CanonEventAlert'
 import RestrictedAccess from '@/components/RestrictedAccess'
 import HeroImage from '@/components/HeroImage'
+import JsonLd from '@/components/JsonLd'
 import {
   getHeroBySlug,
   getHeroBySlugForAdmin,
@@ -69,6 +70,22 @@ export default async function HeroPage({ params }: PageProps) {
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: hero.alias,
+          alternateName: hero.name,
+          description: `Explore ${hero.alias}'s powers, weaknesses, and canon events. Origin: ${
+            hero.origin_world ?? 'Unknown'
+          }. Franchise: ${hero.franchise}.`,
+          ...(hero.actor_name ? { actor: { '@type': 'Person', name: hero.actor_name } } : {}),
+          ...(hero.image_url ? { image: hero.image_url } : {}),
+          ...(hero.franchise
+            ? { affiliation: { '@type': 'Organization', name: hero.franchise } }
+            : {}),
+        }}
+      />
       <main className="min-h-screen">
         {/* Cinematic hero detail — pure black canvas */}
         <section className="relative bg-[var(--bg)] overflow-hidden">
@@ -269,6 +286,7 @@ export async function generateMetadata({ params }: PageProps) {
     }
     return {
       title: `${hero.alias} (${hero.name}) | Multiverse Archive`,
+      alternates: { canonical: `/hero/${hero.slug ?? slug}` },
       // #554: origin_world is nullable; never emit "Origin: null." into metadata.
       description: `Explore ${hero.alias}'s powers, weaknesses, and canon events. Origin: ${
         hero.origin_world ?? 'Unknown'
@@ -305,6 +323,7 @@ export async function generateMetadata({ params }: PageProps) {
 
   return {
     title: `${hero.alias} (${hero.name}) | Multiverse Archive`,
+    alternates: { canonical: `/hero/${hero.slug ?? slug}` },
     // #554: origin_world is nullable; never emit "Origin: null." into metadata.
     description: `Explore ${hero.alias}'s powers, weaknesses, and canon events. Origin: ${
       hero.origin_world ?? 'Unknown'

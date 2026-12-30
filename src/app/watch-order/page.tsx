@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import WatchOrderClient from '@/components/watch-order/WatchOrderClient'
+import JsonLd from '@/components/JsonLd'
 import { watchOrderData } from '@/components/watch-order/data'
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     description: 'Watch the MCU and DC Universe in perfect order — chronological or release.',
     images: ['/og-image.svg'],
   },
+  alternates: { canonical: '/watch-order' },
   twitter: {
     card: 'summary',
     title: 'Watch Order | Multiverse Archive',
@@ -19,5 +21,22 @@ export const metadata: Metadata = {
 }
 
 export default function WatchOrderPage() {
-  return <WatchOrderClient items={watchOrderData} />
+  return (
+    <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'MCU & DC Watch Order',
+          numberOfItems: watchOrderData.length,
+          itemListElement: watchOrderData.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.title,
+          })),
+        }}
+      />
+      <WatchOrderClient items={watchOrderData} />
+    </>
+  )
 }

@@ -66,6 +66,7 @@ export const metadata: Metadata = {
     description: 'The Ultimate Hero Database',
     images: ['/og-image.svg'],
   },
+  alternates: { canonical: '/' },
   robots: {
     index: true,
     follow: true,

@@ -165,7 +165,8 @@ export default function HeroManager({ initialHeroes, onChanged }: HeroManagerPro
     (h) =>
       h.alias.toLowerCase().includes(searchQuery.toLowerCase()) ||
       h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      h.franchise.toLowerCase().includes(searchQuery.toLowerCase()),
+      h.franchise.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (h.actor_name ?? '').toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
   // #817: dialog semantics — focus the first field on open, Escape closes,

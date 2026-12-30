@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     description: 'Search heroes across the multiverse — Marvel, DC, Anime and beyond.',
     images: ['/og-image.svg'],
   },
+  alternates: { canonical: '/search' },
   twitter: {
     card: 'summary',
     title: 'Search | Multiverse Archive',
