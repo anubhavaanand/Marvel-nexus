@@ -7,6 +7,11 @@
 -- instead of only seeding completely empty tables.
 -- Schema changes belong in supabase/migrations/, not here.
 --
+-- NOTE (#691): the movie rows below ship with an empty poster_url. Posters are
+-- populated by TMDB enrichment, which requires TMDB_API_KEY — run
+-- "Sync Movies" from the admin panel (or `npm run sync:tmdb`) once the key is
+-- set. Until then the timeline renders a placeholder for every film.
+--
 -- origin_world should use the controlled vocabulary:
 --   Earth-616, Earth-10005, Earth-199999, Earth-1610, Earth-65,
 --   Earth-616B, Earth-928, Earth-TRN414, Earth-96283, Earth-120703,

@@ -61,13 +61,15 @@ The following npm script shortcuts are available for common database operations:
 
 ```bash
 npm run seed          # Seed heroes (idempotent upsert)
-npm run sync:tmdb     # Sync movie data from TMDB
+npm run sync:tmdb     # Sync movie data from TMDB (requires TMDB_API_KEY for posters)
 npm run health        # Comprehensive database health check
 npm run count:heroes  # Count heroes by franchise
 npm run check-env     # Validate Supabase environment variables
 ```
 
 These map to the scripts in `scripts/` — see [scripts/README.md](./scripts/README.md) for detailed usage and safety notes.
+
+Seeded movies have no posters until a TMDB sync runs: set `TMDB_API_KEY` and use **Sync Movies** in the admin panel (or `npm run sync:tmdb`). Without the key the timeline shows placeholders for every film (see #691).
 
 ---
 
