@@ -4,6 +4,7 @@ import { compareSlug, slugifyAlias } from './slugs'
 import { SEED_MOVIES } from './seed-data'
 import { mapWithConcurrency } from './concurrency'
 import { getServiceSupabase } from './service-supabase'
+import { timeoutFetch } from './supabase-fetch'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -135,7 +136,8 @@ async function fetchAllHeroRows(client: SupabaseClient, columns: string): Promis
 
 let supabase: SupabaseClient | null = null
 if (supabaseUrl && supabaseAnonKey) {
-  supabase = createClient(supabaseUrl, supabaseAnonKey)
+  // #549: bound every request so a stalled connection cannot hang a page.
+  supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: timeoutFetch } })
 }
 
 // Check if Supabase is configured

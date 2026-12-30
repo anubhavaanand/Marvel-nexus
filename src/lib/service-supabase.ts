@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { timeoutFetch } from './supabase-fetch'
 
 /**
  * Client that talks to Supabase with the service-role key, bypassing RLS.
@@ -32,7 +33,8 @@ export function getServiceSupabase(): SupabaseClient {
   if (cachedClient && cachedSignature === signature) {
     return cachedClient
   }
-  cachedClient = createClient(url, serviceKey)
+  // #549: every request is bounded by SUPABASE_REQUEST_TIMEOUT_MS.
+  cachedClient = createClient(url, serviceKey, { global: { fetch: timeoutFetch } })
   cachedSignature = signature
   return cachedClient
 }

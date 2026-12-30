@@ -1,6 +1,7 @@
 'use strict'
 
 const { createClient } = require('@supabase/supabase-js')
+const { timeoutFetch } = require('./supabase-fetch')
 
 /**
  * Load environment variables from .env.local.
@@ -58,7 +59,8 @@ function createSupabaseClient({ loadEnv: shouldLoadEnv = true } = {}) {
   }
 
   const { url, serviceRoleKey } = getCredentials()
-  return createClient(url, serviceRoleKey)
+  // #549: bound every request so a stalled connection cannot hang a script.
+  return createClient(url, serviceRoleKey, { global: { fetch: timeoutFetch } })
 }
 
-module.exports = { createSupabaseClient, getCredentials, loadEnv }
+module.exports = { createSupabaseClient, getCredentials, loadEnv, timeoutFetch }
