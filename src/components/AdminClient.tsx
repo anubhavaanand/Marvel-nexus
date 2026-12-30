@@ -75,6 +75,11 @@ export default function AdminPage({
   const [seedErrors, setSeedErrors] = useState<
     Partial<Record<'heroes' | 'movies' | 'events', string>>
   >({})
+  // #691: non-fatal notes from a successful seed (e.g. posters skipped without
+  // TMDB_API_KEY). Rendered as an amber notice, not a red error.
+  const [seedNotes, setSeedNotes] = useState<
+    Partial<Record<'heroes' | 'movies' | 'events', string>>
+  >({})
 
   const [lastSeeded, setLastSeeded] = useState<
     Record<'heroes' | 'movies' | 'events', string | null>
@@ -211,6 +216,8 @@ export default function AdminPage({
       lastSeeded?: string
       skippedEvents?: number
       skippedEventNames?: string[]
+      // #691: movie sync reports when TMDB enrichment was skipped.
+      note?: string
     }>,
   ) => {
     // If not yet confirmed, request confirmation and return.
@@ -235,6 +242,13 @@ export default function AdminPage({
       setSeedErrors((prev) => ({ ...prev, [key]: undefined }))
       if (result.lastSeeded) {
         setLastSeeded((prev) => ({ ...prev, [key]: result.lastSeeded }))
+      }
+      // #691: tell the operator when posters were skipped because TMDB_API_KEY
+      // is not configured. This is a notice, not a failure — the seed itself
+      // succeeded, so it must not render in the red error banner.
+      if (result.note) {
+        setSeedNotes((prev) => ({ ...prev, [key]: result.note }))
+        console.warn(`[admin-seed] ${key}: ${result.note}`)
       }
       // #572: surface skipped canon events in the admin UI.
       if (result.skippedEvents && result.skippedEvents > 0) {
@@ -314,6 +328,18 @@ export default function AdminPage({
       {Object.values(seedErrors).some(Boolean) && (
         <div className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {(Object.entries(seedErrors) as [string, string | undefined][])
+            .filter(([, msg]) => Boolean(msg))
+            .map(([key, msg]) => (
+              <p key={key}>
+                {key}: {msg}
+              </p>
+            ))}
+        </div>
+      )}
+
+      {Object.values(seedNotes).some(Boolean) && (
+        <div className="mb-6 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          {(Object.entries(seedNotes) as [string, string | undefined][])
             .filter(([, msg]) => Boolean(msg))
             .map(([key, msg]) => (
               <p key={key}>
