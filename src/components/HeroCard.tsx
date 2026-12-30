@@ -23,7 +23,10 @@ export default function HeroCard({ hero, index = 0 }: HeroCardProps) {
   const reducedMotion = useReducedMotion()
 
   return (
-    <Link href={`/hero/${slug}`}>
+    // #594: a grid can hold 100+ cards; Next.js prefetches every visible link by
+    // default, which is a lot of RSC prefetch traffic for one click. The route
+    // has a loading.tsx, so navigation still shows a shell immediately.
+    <Link href={`/hero/${slug}`} prefetch={false}>
       <motion.article
         ref={ref}
         className="hero-card group"
