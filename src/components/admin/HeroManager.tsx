@@ -506,23 +506,45 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
         )}
       </AnimatePresence>
 
-      {/* List */}
-      <div className="border border-white/5 rounded-xl overflow-hidden bg-black/20">
-        <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-4 p-4 text-xs font-mono text-neutral-500 border-b border-white/5 uppercase tracking-wider">
-          <div className="w-12 text-center">Img</div>
-          <div>Alias</div>
-          <div className="hidden sm:block">Name</div>
-          <div className="hidden sm:block">Franchise</div>
-          <div className="text-right">Actions</div>
+      {/* List — role=table so screen readers get row/column structure (#540). */}
+      <div
+        className="border border-white/5 rounded-xl overflow-hidden bg-black/20"
+        role="table"
+        aria-label="Heroes"
+      >
+        <div
+          className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-4 p-4 text-xs font-mono text-neutral-500 border-b border-white/5 uppercase tracking-wider"
+          role="row"
+        >
+          <div className="w-12 text-center" role="columnheader">
+            Img
+          </div>
+          <div role="columnheader">Alias</div>
+          <div className="hidden sm:block" role="columnheader">
+            Name
+          </div>
+          <div className="hidden sm:block" role="columnheader">
+            Franchise
+          </div>
+          <div className="text-right" role="columnheader">
+            Actions
+          </div>
         </div>
 
-        <div className="divide-y divide-white/5 max-h-[600px] overflow-y-auto custom-scrollbar">
+        <div
+          className="divide-y divide-white/5 max-h-[600px] overflow-y-auto custom-scrollbar"
+          role="rowgroup"
+        >
           {filteredHeroes.slice(0, visibleCount).map((hero) => (
             <div
               key={hero.id}
+              role="row"
               className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-4 p-4 items-center hover:bg-white/5 transition-colors group"
             >
-              <div className="w-12 h-12 relative rounded overflow-hidden bg-neutral-800">
+              <div
+                className="w-12 h-12 relative rounded overflow-hidden bg-neutral-800"
+                role="cell"
+              >
                 {hero.image_url ? (
                   <Image
                     src={hero.image_url}
@@ -538,17 +560,21 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
                 )}
               </div>
 
-              <div className="font-bold text-white font-orbitron truncate">{hero.alias}</div>
+              <div className="font-bold text-white font-orbitron truncate" role="cell">
+                {hero.alias}
+              </div>
 
-              <div className="hidden sm:block text-neutral-400 text-sm truncate">{hero.name}</div>
+              <div className="hidden sm:block text-neutral-400 text-sm truncate" role="cell">
+                {hero.name}
+              </div>
 
-              <div className="hidden sm:block">
+              <div className="hidden sm:block" role="cell">
                 <Badge variant="outline" className="border-white/10 text-neutral-400">
                   {hero.franchise}
                 </Badge>
               </div>
 
-              <div className="flex items-center gap-2 justify-end">
+              <div className="flex items-center gap-2 justify-end" role="cell">
                 <Button
                   size="icon"
                   variant="ghost"
