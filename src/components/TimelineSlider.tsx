@@ -198,7 +198,19 @@ export default function TimelineSlider({ movies, title = 'MCU Timeline' }: Timel
       {/* Scrollable Container */}
       <div
         ref={scrollContainerRef}
-        className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide scroll-smooth"
+        role="region"
+        aria-label={`${title} movie strip`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          // #531: keyboard users can focus the strip and scroll it with arrows.
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            const el = scrollContainerRef.current
+            if (!el) return
+            e.preventDefault()
+            el.scrollBy({ left: e.key === 'ArrowRight' ? 240 : -240, behavior: 'smooth' })
+          }
+        }}
+        className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide scroll-smooth focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {movies.map((movie, index) => (
