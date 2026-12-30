@@ -242,6 +242,10 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'admin_password_epoch' AND policyname = 'Service role full access') THEN
     CREATE POLICY "Service role full access" ON admin_password_epoch FOR ALL USING (auth.role() = 'service_role');
   END IF;
+  -- #659: mirror the admin_sessions posture — explicitly deny the anon role.
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'admin_password_epoch' AND policyname = 'admin_password_epoch deny anon') THEN
+    CREATE POLICY "admin_password_epoch deny anon" ON admin_password_epoch FOR ALL TO anon USING (false);
+  END IF;
 END $$;
 
 -- #506: same service-only posture for seed run timestamps.
@@ -277,3 +281,9 @@ REVOKE ALL ON FUNCTION public.delete_hero_cascade(uuid) FROM PUBLIC;
 REVOKE ALL ON admin_sessions FROM anon;
 REVOKE ALL ON admin_sessions FROM authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON admin_sessions TO service_role;
+
+-- #659: same posture for admin_password_epoch (it stores a hash of the admin
+-- password). RLS is enabled above; revoke the default API-role grants here.
+REVOKE ALL ON admin_password_epoch FROM anon;
+REVOKE ALL ON admin_password_epoch FROM authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON admin_password_epoch TO service_role;
