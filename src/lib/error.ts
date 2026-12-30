@@ -29,15 +29,19 @@ const SAFE_ERROR_MESSAGES = new Set<string>([
   'Database query failed',
 ])
 
-const PROVIDER_MARKERS = [
-  'supabase',
-  'postgres',
-  'relation',
-  'constraint',
-  'schema',
-  'violates',
-  'duplicate key',
-  'stack',
+// #625: match each marker as a whole word, so legitimate copy such as
+// "Relations re-seeded" is not mistaken for a leaked "relation" identifier.
+// Word boundaries still catch the provider identifiers themselves while
+// leaving ordinary English words alone.
+const PROVIDER_MARKERS: RegExp[] = [
+  /\bsupabase\b/,
+  /\bpostgres(?:ql)?\b/,
+  /\brelation\b/,
+  /\bconstraint(?:s)?\b/,
+  /\bschema(?:s)?\b/,
+  /\bviolates\b/,
+  /\bduplicate key\b/,
+  /\bstack\b/,
 ]
 
 export function isSafeErrorMessage(message: string): boolean {
@@ -69,7 +73,7 @@ export function getSafeErrorMessage(error: unknown, fallback = DEFAULT_SAFE_MESS
   }
 
   const lower = candidate.toLowerCase()
-  if (PROVIDER_MARKERS.some((m) => lower.includes(m))) {
+  if (PROVIDER_MARKERS.some((m) => m.test(lower))) {
     return DEFAULT_SAFE_MESSAGE
   }
 
