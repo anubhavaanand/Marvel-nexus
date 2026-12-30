@@ -110,9 +110,8 @@ describe('sanitizeHeroUpdate', () => {
     ).toEqual({
       image_url: 'https://images.unsplash.com/photo-123',
     })
-    expect(sanitizeHeroUpdate(partial({ image_url: 'https://unsplash.com/photo-123' }))).toEqual({
-      image_url: 'https://unsplash.com/photo-123',
-    })
+    // #657: the unsplash.com apex is not in next/image remotePatterns.
+    expect(sanitizeHeroUpdate(partial({ image_url: 'https://unsplash.com/photo-123' }))).toBeNull()
   })
 
   // #773: exact hosts only; evil suffix hosts must be rejected.
