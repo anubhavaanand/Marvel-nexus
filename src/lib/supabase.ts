@@ -907,7 +907,12 @@ export async function getHeroVisibility(
     resolved = (matches[0] as typeof data) ?? null
   }
 
-  return { is_locked_content: resolved ? Boolean(resolved.is_locked_content) : true }
+  // #588: a NULL flag must mean "public", matching the column's DEFAULT FALSE
+  // and the `IS NOT TRUE` RLS policy. (Previously the nullish value fell through
+  // `Boolean(...)` to false, which was right here but disagreed with the policy.)
+  return {
+    is_locked_content: resolved ? resolved.is_locked_content === true : true,
+  }
 }
 
 /** Service-role lookup used by authenticated admins, including locked heroes. */
