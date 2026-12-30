@@ -54,9 +54,13 @@ async function sleep(ms) {
 }
 
 // ─── Enrich with TMDB rating via movie details ────────────────────────────────
+// #564: this used to pass `?append_to_response=credits`, which downloads the
+// full cast/crew payload for every movie — often far larger than the movie
+// summary — when only `vote_average` is ever read. Request the plain detail
+// endpoint instead.
 async function getMovieDetails(tmdbId) {
   try {
-    const data = await tmdbFetch(`/movie/${tmdbId}?append_to_response=credits`)
+    const data = await tmdbFetch(`/movie/${tmdbId}`)
     return { ok: true, data }
   } catch (err) {
     console.error(`  ❌ Failed to fetch details for TMDB ID ${tmdbId}: ${err.message}`)
