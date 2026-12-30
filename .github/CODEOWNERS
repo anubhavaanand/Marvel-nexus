@@ -1,0 +1,10 @@
+# Default owner for everything in this repo.
+* @anubhavaanand
+
+# High-risk areas: auth, sessions, SQL, headers.
+/supabase/migrations/    @anubhavaanand
+/supabase/schema.sql     @anubhavaanand
+/src/lib/admin-sessions.ts @anubhavaanand
+/src/app/actions/        @anubhavaanand
+/next.config.ts          @anubhavaanand
+/.github/workflows/      @anubhavaanand

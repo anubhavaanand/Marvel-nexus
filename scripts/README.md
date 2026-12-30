@@ -43,7 +43,11 @@ node scripts/seed-master.js
 | Script                     | Purpose                                                                                |
 | -------------------------- | -------------------------------------------------------------------------------------- |
 | `database-health-check.js` | **Comprehensive database scan** - checks connections, images, duplicates, data quality |
+| `check-db.mjs`             | Readiness check — tables, row counts, schema sanity (service key)                      |
 | `check-broken-images.js`   | Check which hero images return 404/errors                                              |
+| `check-missing-images.js`  | List heroes whose `image_url` is empty or null                                         |
+| `check-hero-aliases.js`    | Report duplicate or malformed hero aliases                                             |
+| `check-specific-heroes.js` | Inspect a named set of heroes (`--alias` / `CHECK_HERO_ALIASES`; defaults to a sample) |
 | `count-heroes.js`          | Count total heroes and breakdown by franchise                                          |
 
 ### Seeding (Full Replacement)
@@ -71,8 +75,24 @@ node scripts/seed-master.js
 | Script                     | Purpose                                        |
 | -------------------------- | ---------------------------------------------- |
 | `fix-broken-images.js`     | Update specific heroes with verified TMDB URLs |
+| `fix-all-posters.js`       | Bulk-replace hero poster URLs from a fix map   |
+| `final-image-fix.js`       | One-off pass with verified TMDB profile paths  |
 | `verify-and-fix-images.js` | Verify and auto-fix broken images              |
 | `test-image-url.js`        | Test if a single URL works                     |
+
+All image-fix scripts write through `scripts/image-update-guard.js`: they print the
+rows they would touch, require `--confirm`, and write a backup to `scripts/backups/`.
+
+### Destructive / one-off scripts
+
+These change data in bulk. Read the script before running it, and take a backup.
+
+| Script             | Effect                                                             |
+| ------------------ | ------------------------------------------------------------------ |
+| `seed-master.js`   | Full database reset — needs `--confirm`                            |
+| `seed-ultimate.js` | Alternative full reset — needs `--confirm`                         |
+| `add-spidermen.js` | Deletes and re-adds the two Spider-Man aliases — needs `--confirm` |
+| `seed-guard.js`    | Shared guard (`parseArgs` / `requireConfirm` / `upsertHeroes`)     |
 
 ---
 

@@ -26,7 +26,7 @@ Before staging your work, make sure that your local changes do not break databas
 
 - **Check Database Connection**: Run `node scripts/check-env.js` to verify your Supabase configuration.
 - **Verify Database Health**: Run `node scripts/database-health-check.js` to scan character fields and TMDB poster URLs.
-- **Seeding Heroes**: Use `node scripts/add-expanded-heroes.js` to seed the database with extended hero listings without wiping out existing user-curated items.
+- **Seeding Heroes**: Use `node scripts/add-expanded-heroes.js` to seed the database with extended hero listings. Matching aliases are **updated in place** (it overwrites `image_url`, `powers`, `weaknesses`, `origin_world` and `is_locked_content`); it never deletes rows. Review curated hero edits before running it.
 
 ---
 
