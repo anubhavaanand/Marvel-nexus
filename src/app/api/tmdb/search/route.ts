@@ -8,6 +8,16 @@ const MAX_QUERY_LENGTH = 100
 const CACHE_TTL_MS = 3600_000
 const CACHE_MAX_ENTRIES = 200
 
+class TmdbUpstreamError extends Error {
+  status: number
+  retryAfter: string | null
+  constructor(status: number, retryAfter: string | null) {
+    super('Failed to search TMDB')
+    this.status = status
+    this.retryAfter = retryAfter
+  }
+}
+
 interface CacheEntry {
   // #419: the proxy serves both TMDB search kinds; each response carries the
   // matched shape so clients can read either field.
@@ -79,7 +89,9 @@ async function fetchFromTmdb(type: 'person' | 'movie', trimmed: string): Promise
 
   if (!res.ok) {
     console.error('TMDB upstream error:', res.status)
-    throw new Error('Failed to search TMDB')
+    // #607: forward upstream 429/503 instead of collapsing every failure
+    // into a 502, and keep the Retry-After header the client honours.
+    throw new TmdbUpstreamError(res.status, res.headers.get('retry-after'))
   }
 
   const data = await res.json()
@@ -157,6 +169,20 @@ export async function GET(request: NextRequest) {
         { error: 'TMDB API key not configured' },
         { status: 503, headers: { 'Retry-After': '300' } },
       )
+    }
+    if (error instanceof TmdbUpstreamError) {
+      if (error.status === 429) {
+        return NextResponse.json(
+          { error: 'TMDB rate limited', retryAfter: error.retryAfter ?? '60' },
+          {
+            status: 429,
+            headers: error.retryAfter ? { 'Retry-After': error.retryAfter } : undefined,
+          },
+        )
+      }
+      if (error.status >= 500) {
+        return NextResponse.json({ error: 'TMDB is unavailable' }, { status: 503 })
+      }
     }
     return NextResponse.json({ error: 'Failed to search TMDB' }, { status: 502 })
   }
