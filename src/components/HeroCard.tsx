@@ -120,7 +120,7 @@ export default function HeroCard({ hero, index = 0 }: HeroCardProps) {
             <div className="mt-2.5 flex flex-wrap gap-1">
               {hero.powers.slice(0, 3).map((power, i) => (
                 <span
-                  key={i}
+                  key={`${power}-${i}`}
                   className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface)] text-[var(--fg-2)] border border-[var(--border-subtle)]"
                 >
                   {power}
