@@ -76,8 +76,10 @@ export default function SearchPage({
   }, [query, selectedFranchise, allHeroes])
 
   useEffect(() => {
+    // #542: show the pending state while the debounce is in flight — the
+    // previous version set and cleared isSearching inside the same callback.
+    setIsSearching(true)
     const timeoutId = setTimeout(() => {
-      setIsSearching(true)
       setHasSearched(true)
       if (query || selectedFranchise !== 'All') {
         setResults(filteredResults)
