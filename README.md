@@ -55,6 +55,15 @@ Marvel-nexus/
 
 When deployed behind a trusted reverse proxy (Vercel, Netlify, nginx, ...), set `TRUST_PROXY=true` so per-client IP rate-limit buckets work. When unset/false, proxy headers are ignored (spoofable) and all clients share one conservative bucket; a warning is logged if headers are present. See DEPLOYMENT.md. Proxies must strip/replace any client-supplied X-Forwarded-For before appending; the rightmost `TRUST_PROXY_DEPTH` (default 1) entries are treated as trusted proxy hops. Set `TRUST_PROXY_DEPTH` for multi-hop proxies.
 
+## 🔑 Admin Sessions
+
+The admin panel authenticates with the `ADMIN_PASSWORD` environment variable. Sessions are stored server-side in `admin_sessions` and carry a password epoch:
+
+- **Rotating `ADMIN_PASSWORD` invalidates every existing admin session.** The next login writes a new epoch and old sessions stop validating — there is no partial invalidation.
+- Sessions last **8 hours**. An expired session is rejected on the next request.
+- **Logout revokes the current session token only**; other signed-in admins stay signed in.
+- If the sessions table is unreachable, admin login fails rather than falling back to an in-memory session.
+
 ## 🔧 Database Management Scripts
 
 The following npm script shortcuts are available for common database operations:

@@ -4,6 +4,30 @@ All notable changes to the **Multiverse Archive** project will be documented in 
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Admin session epoch: rotating `ADMIN_PASSWORD` invalidates every existing admin session (`#443`).
+- CI: Node 20 + 22 test matrix, job timeouts, least-privilege `permissions`, and coverage thresholds enforced (`#534`, `#535`, `#536`, `#656`).
+- `npm run test:coverage` script and documented `browserslist` targets.
+
+### Security
+
+- Relation RLS hardening (`#414`), admin session hardening (`#413`), fail-closed password-epoch rotation (`#660`).
+- Validation scripts use the service key deliberately instead of assuming a permissive anon policy.
+
+### Fixed
+
+- Mobile bottom navigation and timeline scrolling on 390px viewports.
+- React 19 hydration crash on the hero details page.
+
+### Changed
+
+- Documentation: admin session behaviour, script reference, and a security disclosure policy.
+
+---
+
 ## [2.1.0] - 2026-06-22
 
 ### Added
