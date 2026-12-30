@@ -62,12 +62,27 @@ export function sanitizeHeroUpdate(input: Partial<Hero>): Partial<Hero> | null {
     switch (field) {
       case 'alias':
       case 'name':
+        if (typeof value !== 'string' || value.trim() === '') return null
+        update[field] = value.trim()
+        break
+
+      // #548: origin_world is nullable in the schema (an existing row may be
+      // NULL). Rejecting it made those rows unsaveable from the admin UI.
       case 'origin_world':
+        if (value === null) {
+          update[field] = null
+          break
+        }
         if (typeof value !== 'string' || value.trim() === '') return null
         update[field] = value.trim()
         break
 
       case 'image_url': {
+        // #548: same for image_url — NULL is a valid stored value.
+        if (value === null) {
+          update[field] = null
+          break
+        }
         if (typeof value !== 'string') return null
         const trimmed = value.trim()
         if (trimmed && !isAllowedImageUrl(trimmed)) return null
