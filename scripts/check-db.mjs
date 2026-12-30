@@ -20,7 +20,8 @@ const supabase = createClient(url, serviceKey)
 async function check() {
   console.log('🔍 Checking Supabase connection...\n')
 
-  const tables = ['heroes', 'movies', 'canon_events', 'hero_movies']
+  // #616: admin_sessions is required for login; without it every admin login fails.
+  const tables = ['heroes', 'movies', 'canon_events', 'hero_movies', 'admin_sessions']
   let allGood = true
 
   for (const table of tables) {
