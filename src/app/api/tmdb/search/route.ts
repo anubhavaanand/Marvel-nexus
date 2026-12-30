@@ -127,8 +127,13 @@ export async function GET(request: NextRequest) {
     )
   }
 
+  // #621: a missing key is a configuration error, not a transient fault —
+  // 503 tells the client and monitoring apart from a genuine 500.
   if (!TMDB_API_KEY) {
-    return NextResponse.json({ error: 'TMDB API key not configured' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'TMDB API key not configured' },
+      { status: 503, headers: { 'Retry-After': '300' } },
+    )
   }
 
   try {
@@ -141,7 +146,10 @@ export async function GET(request: NextRequest) {
     console.error('TMDB search error:', error)
     const message = error instanceof Error ? error.message : ''
     if (message === 'TMDB API key not configured') {
-      return NextResponse.json({ error: 'TMDB API key not configured' }, { status: 500 })
+      return NextResponse.json(
+        { error: 'TMDB API key not configured' },
+        { status: 503, headers: { 'Retry-After': '300' } },
+      )
     }
     return NextResponse.json({ error: 'Failed to search TMDB' }, { status: 502 })
   }
