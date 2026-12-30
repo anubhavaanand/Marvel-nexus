@@ -66,15 +66,15 @@ export function sanitizeHeroUpdate(input: Partial<Hero>): Partial<Hero> | null {
         update[field] = value.trim()
         break
 
-      // #548: origin_world is nullable in the schema (an existing row may be
-      // NULL). Rejecting it made those rows unsaveable from the admin UI.
+      // #547/#548: origin_world is nullable in the schema — a blank value from
+      // the create form means "no origin world", not an invalid payload.
       case 'origin_world':
         if (value === null) {
           update[field] = null
           break
         }
-        if (typeof value !== 'string' || value.trim() === '') return null
-        update[field] = value.trim()
+        if (typeof value !== 'string') return null
+        update[field] = value.trim() === '' ? null : value.trim()
         break
 
       case 'image_url': {

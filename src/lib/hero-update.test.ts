@@ -149,7 +149,7 @@ describe('sanitizeHeroUpdate', () => {
   })
 })
 
-describe('NULL optional fields (#548)', () => {
+describe('NULL / blank optional fields (#547, #548)', () => {
   it('accepts a NULL image_url and origin_world for an existing row', () => {
     const result = sanitizeHeroUpdate(
       partial({ image_url: null as unknown as string, origin_world: null as unknown as string }),
@@ -157,7 +157,13 @@ describe('NULL optional fields (#548)', () => {
     expect(result).not.toBeNull()
   })
 
-  it('still rejects an empty origin_world', () => {
-    expect(sanitizeHeroUpdate(partial({ origin_world: '   ' }))).toBeNull()
+  it('treats an empty origin_world as NULL on create (#547)', () => {
+    expect(sanitizeHeroUpdate(partial({ origin_world: '' }))).toEqual({ origin_world: null })
+  })
+
+  it('keeps a non-empty origin_world', () => {
+    expect(sanitizeHeroUpdate(partial({ origin_world: 'Earth-616' }))).toEqual({
+      origin_world: 'Earth-616',
+    })
   })
 })
