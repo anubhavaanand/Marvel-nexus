@@ -387,9 +387,9 @@ export function __resetDbModeForTest(): void {
     backoffMs: REPROBE_BASE_DELAY_MS,
     probing: false,
   }
+  // #661: drop the cached epoch so tests re-read it.
+  passwordEpochFetchedAt = 0
   probePromise = null
   currentPasswordEpoch = 0
   lastKnownPasswordHash = null
-  // #661: drop the cached epoch so tests re-read it.
-  passwordEpochFetchedAt = 0
 }
