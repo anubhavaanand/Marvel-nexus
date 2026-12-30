@@ -16,6 +16,16 @@ interface CacheEntry {
   expiresAt: number
 }
 
+// #666: a configuration problem is not an upstream failure, and telling them
+// apart by comparing an error-message string breaks the moment the text is
+// reworded or the error gets wrapped. Use a typed error and `instanceof`.
+export class TmdbNotConfiguredError extends Error {
+  constructor() {
+    super('TMDB API key not configured')
+    this.name = 'TmdbNotConfiguredError'
+  }
+}
+
 const cache = new Map<string, CacheEntry>()
 
 const inflight = new Map<string, Promise<unknown>>()
@@ -57,7 +67,7 @@ async function fetchFromTmdb(type: 'person' | 'movie', trimmed: string): Promise
   if (cached !== undefined) return cached
 
   if (!TMDB_API_KEY) {
-    throw new Error('TMDB API key not configured')
+    throw new TmdbNotConfiguredError()
   }
 
   const path = type === 'person' ? '/search/person' : '/search/movie'
@@ -139,8 +149,7 @@ export async function GET(request: NextRequest) {
     )
   } catch (error) {
     console.error('TMDB search error:', error)
-    const message = error instanceof Error ? error.message : ''
-    if (message === 'TMDB API key not configured') {
+    if (error instanceof TmdbNotConfiguredError) {
       return NextResponse.json({ error: 'TMDB API key not configured' }, { status: 500 })
     }
     return NextResponse.json({ error: 'Failed to search TMDB' }, { status: 502 })

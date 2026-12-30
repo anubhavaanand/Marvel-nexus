@@ -9,11 +9,14 @@ vi.mock('@/lib/rate-limit', () => ({
 }))
 
 describe('tmdb search route', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules()
     process.env.TMDB_API_KEY = 'test-key'
     vi.stubGlobal('fetch', vi.fn())
     resetRateLimiter()
+    // The 429 case below flips this mock; reset it so later cases start clean.
+    const { isRateLimited } = await import('@/lib/rate-limit')
+    vi.mocked(isRateLimited).mockReturnValue(false)
   })
   afterEach(() => {
     delete process.env.TMDB_API_KEY
@@ -58,5 +61,28 @@ describe('tmdb search route', () => {
     const body = await res.json()
     expect(body.error).toBe('Too many requests')
     expect(res.headers.get('retry-after')).toBe('60')
+  })
+
+  // #666: a missing key is a configuration problem (500) and must be told apart
+  // from an upstream failure by a typed error, not by comparing message strings.
+  it('returns 500 for a missing key instead of treating it as an upstream failure', async () => {
+    delete process.env.TMDB_API_KEY
+    // Reload so the module-level TMDB_API_KEY is unset for this instance.
+    vi.resetModules()
+    const { GET } = await import('./route')
+
+    const res = await GET(new NextRequest('http://localhost/api/tmdb/search?query=NoKey'))
+
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toBe('TMDB API key not configured')
+  })
+
+  it('exposes the configuration failure as a typed error', async () => {
+    const mod = await import('./route')
+    const error = new mod.TmdbNotConfiguredError()
+
+    expect(error).toBeInstanceOf(Error)
+    expect(error.name).toBe('TmdbNotConfiguredError')
+    expect(error.message).toBe('TMDB API key not configured')
   })
 })
