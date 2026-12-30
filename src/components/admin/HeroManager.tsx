@@ -41,6 +41,7 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
   const [newPower, setNewPower] = useState('')
   const [newWeakness, setNewWeakness] = useState('')
   const [visibleCount, setVisibleCount] = useState(50)
+  const [brokenThumbs, setBrokenThumbs] = useState<Set<string>>(() => new Set())
   const [lastInitialHeroes, setLastInitialHeroes] = useState(initialHeroes)
   // #445: follow refreshed server props (router.refresh after seeding). This is
   // React's adjust-state-during-render pattern; it is skipped while an edit is
@@ -523,7 +524,8 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
               className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-4 p-4 items-center hover:bg-white/5 transition-colors group"
             >
               <div className="w-12 h-12 relative rounded overflow-hidden bg-neutral-800">
-                {hero.image_url ? (
+                {/* #578: a dead image_url must not show the browser's broken-image icon. */}
+                {hero.image_url && !brokenThumbs.has(hero.id) ? (
                   <Image
                     src={hero.image_url}
                     alt={hero.alias}
@@ -532,6 +534,13 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
                     loading="lazy"
                     decoding="async"
                     className="object-cover"
+                    onError={() =>
+                      setBrokenThumbs((prev) => {
+                        const next = new Set(prev)
+                        next.add(hero.id)
+                        return next
+                      })
+                    }
                   />
                 ) : (
                   <ImageIcon className="w-5 h-5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-neutral-600" />
