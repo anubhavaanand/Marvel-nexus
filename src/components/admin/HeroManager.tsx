@@ -61,9 +61,11 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
       const payload = {
         alias: editingHero.alias,
         name: editingHero.name,
-        image_url: editingHero.image_url,
+        // #548: a stored NULL is valid; the form shows it as an empty string,
+        // which the sanitizer would reject for origin_world.
+        image_url: editingHero.image_url ?? '',
         franchise: editingHero.franchise,
-        origin_world: editingHero.origin_world,
+        origin_world: editingHero.origin_world ?? '',
         is_locked_content: editingHero.is_locked_content,
         actor_name: editingHero.actor_name,
         powers: editingHero.powers ?? [],
