@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS heroes (
     powers TEXT[] DEFAULT '{}',
     weaknesses TEXT[] DEFAULT '{}',
     image_url TEXT DEFAULT '',
-    is_locked_content BOOLEAN DEFAULT FALSE,
+    -- #588: NOT NULL so a missing flag cannot hide a public hero behind the RLS policy.
+    is_locked_content BOOLEAN NOT NULL DEFAULT FALSE,
     slug TEXT,
     first_appearance_movie_id UUID REFERENCES movies(id),
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -201,14 +202,15 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'movies' AND policyname = 'Public read access') THEN
     CREATE POLICY "Public read access" ON movies FOR SELECT USING (true);
   END IF;
+  -- #588: IS NOT TRUE instead of NOT — a NULL flag must not hide a public hero.
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'heroes' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON heroes FOR SELECT USING (NOT is_locked_content);
+    CREATE POLICY "Public read access" ON heroes FOR SELECT USING (is_locked_content IS NOT TRUE);
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'canon_events' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON canon_events FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
+    CREATE POLICY "Public read access" ON canon_events FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND h.is_locked_content IS NOT TRUE));
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'hero_movies' AND policyname = 'Public read access') THEN
-    CREATE POLICY "Public read access" ON hero_movies FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND NOT h.is_locked_content));
+    CREATE POLICY "Public read access" ON hero_movies FOR SELECT USING (EXISTS (SELECT 1 FROM heroes h WHERE h.id = hero_id AND h.is_locked_content IS NOT TRUE));
   END IF;
 END $$;
 
