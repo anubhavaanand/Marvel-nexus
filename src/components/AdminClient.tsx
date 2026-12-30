@@ -394,7 +394,7 @@ export default function AdminPage({
               {connectionStatus === 'connected'
                 ? `CONNECTED${connectionLatency != null ? ` • ${connectionLatency}ms` : ''}`
                 : connectionStatus === 'error'
-                  ? connectionError || 'NOT CONFIGURED'
+                  ? connectionError || 'CONNECTION FAILED'
                   : 'UNKNOWN'}
             </Badge>
           </div>
