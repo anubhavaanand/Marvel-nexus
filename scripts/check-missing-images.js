@@ -1,10 +1,8 @@
-const { createClient } = require('@supabase/supabase-js')
-require('dotenv').config({ path: '.env.local' })
+// #617: maintenance checks must see locked heroes too, so use the service-role
+// client (anon RLS would silently skip them).
+const { createSupabaseClient } = require('./lib/supabase')
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-)
+const supabase = createSupabaseClient()
 
 async function checkImages() {
   const { data: heroes, error } = await supabase
