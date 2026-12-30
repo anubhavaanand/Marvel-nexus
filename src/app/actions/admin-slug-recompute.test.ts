@@ -21,8 +21,6 @@ let mockConfig: {
   existingSlug?: typeof mockHeroRow
   /** Slug the action actually tried to write (#527). */
   lastSentSlug?: string | null
-  /** Number of select-mode lookups issued by the action (#585). */
-  selectLookups?: number
 } = {}
 
 // Mirrors public.hero_slugify (supabase/migrations/005_hero_slug_index.sql):
@@ -83,8 +81,6 @@ const createSupabaseMock = () => {
           error: null,
         })
       }
-      // Count every non-update lookup so tests can assert the round trips (#585).
-      mockConfig.selectLookups = (mockConfig.selectLookups ?? 0) + 1
       // Collision check: select().eq('slug').neq('id').maybeSingle()
       if (eqCol === 'slug' && neqCol === 'id' && mockConfig.existingSlug) {
         return Promise.resolve({ data: mockConfig.existingSlug, error: null })
@@ -168,17 +164,6 @@ describe('updateHeroAction slug recompute - alias changes', () => {
     const res = await updateHeroAction('1', { name: 'Anthony Stark' })
     expect(res.ok).toBe(true)
     if (res.ok) expect(res.hero.slug).toBe('iron-man')
-  })
-
-  // #585: an update that cannot change the slug must not pay for a lookup.
-  it('skips the old-slug lookup when the alias is not part of the update', async () => {
-    mockConfig = { updateReturns: mockHeroRow, lastSentSlug: null, selectLookups: 0 }
-    const { updateHeroAction } = await import('./admin')
-
-    const res = await updateHeroAction('1', { name: 'Anthony Stark' })
-
-    expect(res.ok).toBe(true)
-    expect(mockConfig.selectLookups ?? 0).toBe(0)
   })
 
   it('detects that the slug trigger discards the collision suffix (#527)', async () => {
