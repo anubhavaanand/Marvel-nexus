@@ -169,6 +169,15 @@ let dbMode: DBModeState = {
 /** Shared in-flight probe promise, used to dedupe concurrent probes. */
 let probePromise: Promise<boolean> | null = null
 
+/**
+ * #606: when expired sessions were last swept. Validation is the one code path
+ * that runs on every authenticated request, so sweeping from here keeps the
+ * table bounded even when nobody logs in. Throttled so it costs at most one
+ * delete per interval rather than one per request.
+ */
+const PRUNE_INTERVAL_MS = 60 * 60 * 1000
+let lastPruneAt = 0
+
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex')
 }
@@ -309,7 +318,25 @@ export async function validateSessionToken(token: string): Promise<boolean> {
     .eq('token_hash', hashToken(token))
     .maybeSingle()
   if (error || !data) return false
-  if (new Date(data.expires_at).getTime() <= Date.now()) return false
+  if (new Date(data.expires_at).getTime() <= Date.now()) {
+    // #606: drop the expired row we just found instead of leaving it for
+    // createSessionToken to clean up. A failed delete must not change the
+    // answer — the token is invalid either way.
+    void supabase
+      .from('admin_sessions')
+      .delete()
+      .eq('token_hash', hashToken(token))
+      .then(
+        () => {},
+        () => scheduleReprobe(),
+      )
+    return false
+  }
+  // #606: opportunistic sweep so the table does not grow without bound when
+  // no one logs in. Throttled, and deliberately not awaited — validation must
+  // not pay for maintenance.
+  void pruneExpiredSessionsThrottled().catch(() => {})
+
   const currentEpoch = await getCurrentPasswordEpoch()
   // Rows written before the epoch column existed carry no value; treat them as
   // epoch 0 so a fresh install is not invalidated merely by reading the epoch.
@@ -352,10 +379,23 @@ export async function pruneExpiredSessions(): Promise<void> {
   try {
     const supabase = getServiceSupabase()
     await supabase.from('admin_sessions').delete().lt('expires_at', new Date().toISOString())
+    lastPruneAt = Date.now()
   } catch {
     // Best effort maintenance.
     scheduleReprobe()
   }
+}
+
+/**
+ * #606: sweep expired sessions at most once per PRUNE_INTERVAL_MS. Called from
+ * the validation path so cleanup happens on normal traffic rather than only
+ * when someone logs in.
+ */
+async function pruneExpiredSessionsThrottled(): Promise<void> {
+  if (Date.now() - lastPruneAt < PRUNE_INTERVAL_MS) return
+  // Claim the slot before awaiting so concurrent validations do not all sweep.
+  lastPruneAt = Date.now()
+  await pruneExpiredSessions()
 }
 
 // Exported for testing: reset internal state between tests.
@@ -370,4 +410,6 @@ export function __resetDbModeForTest(): void {
   probePromise = null
   currentPasswordEpoch = 0
   lastKnownPasswordHash = null
+  // #606: re-arm the throttled prune so tests start from a clean slate.
+  lastPruneAt = 0
 }
