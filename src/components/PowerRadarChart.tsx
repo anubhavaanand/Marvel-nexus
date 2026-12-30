@@ -70,21 +70,18 @@ const powerValues: Record<string, number> = {
   'Magnetism Control': 95,
 }
 
-/** Stable, hash-derived fallback so unknown powers keep the same value across renders. */
-function stableFallbackValue(power: string): number {
-  let hash = 0
-  for (let i = 0; i < power.length; i++) {
-    hash = (hash * 31 + power.charCodeAt(i)) | 0
-  }
-  return 60 + (Math.abs(hash) % 40)
-}
-
+/**
+ * Rated powers. A power with no entry in \`powerValues\` is not plotted: an
+ * unrated axis would be a hash of the power name, not data (#614).
+ */
 function generatePowerStats(powers: string[]): PowerData[] {
-  return powers.map((power) => ({
-    power: power.length > 15 ? power.substring(0, 12) + '...' : power,
-    value: powerValues[power] ?? stableFallbackValue(power),
-    fullMark: 100,
-  }))
+  return powers
+    .filter((power) => powerValues[power] !== undefined)
+    .map((power) => ({
+      power: power.length > 15 ? power.substring(0, 12) + '...' : power,
+      value: powerValues[power],
+      fullMark: 100,
+    }))
 }
 
 export default function PowerRadarChart({ powers, className = '' }: PowerRadarChartProps) {
@@ -105,12 +102,11 @@ export default function PowerRadarChart({ powers, className = '' }: PowerRadarCh
   const data = useMemo(() => generatePowerStats(powers), [powers])
 
   // Accessible text alternative summarising the radar for assistive tech.
+  const rated = useMemo(() => powers.filter((p) => powerValues[p] !== undefined), [powers])
+
   const ariaLabel = useMemo(
-    () =>
-      `Power radar chart: ${powers
-        .map((p) => `${p} ${powerValues[p] ?? stableFallbackValue(p)}`)
-        .join(', ')}`,
-    [powers],
+    () => `Power radar chart: ${rated.map((p) => `${p} ${powerValues[p]}`).join(', ')}`,
+    [rated],
   )
 
   if (!powers || powers.length === 0) {
@@ -119,6 +115,27 @@ export default function PowerRadarChart({ powers, className = '' }: PowerRadarCh
         <h3 className="text-lg font-orbitron text-cyan-400 mb-4">Power Analysis</h3>
         <div className="h-64 flex items-center justify-center text-neutral-500">
           No power data available
+        </div>
+      </div>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <div className={`glass-panel rounded-xl p-6 ${className}`}>
+        <h3 className="text-lg font-orbitron text-cyan-400 mb-4">Power Analysis</h3>
+        <div className="h-64 flex items-center justify-center text-neutral-500">
+          No rated powers for this hero
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {powers.map((power, index) => (
+            <span
+              key={`${power}-${index}`}
+              className="px-2 py-1 text-xs bg-cyan-950/50 border border-cyan-500/30 rounded-md text-cyan-400 font-mono"
+            >
+              {power}
+            </span>
+          ))}
         </div>
       </div>
     )
