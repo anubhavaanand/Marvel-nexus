@@ -174,6 +174,8 @@ export interface CanonEvent {
   description: string
   is_fixed_point: boolean
   glitch_level: number
+  // #532: sort key for deterministic relation ordering.
+  created_at?: string
   movies?: Movie
 }
 
@@ -804,6 +806,31 @@ export async function getHeroBySlug(slug: string): Promise<HeroWithRelations | n
   return buildHeroWithRelations(data)
 }
 
+// #532: an unordered nested relation returns rows in whatever order the
+// database happens to produce, which is neither stable between requests nor
+// reproducible in tests. Sort here so the UI order is deterministic:
+// canon events oldest-first (created_at, then id), and "Appears In" movies by
+// release date (then title, then id).
+function compareStrings(a: unknown, b: unknown): number {
+  return String(a ?? '').localeCompare(String(b ?? ''))
+}
+
+export function sortHeroRelations(
+  canonEvents: CanonEvent[],
+  heroMovies: { movies: Movie }[],
+): { canonEvents: CanonEvent[]; heroMovies: { movies: Movie }[] } {
+  const events = [...canonEvents].sort(
+    (a, b) => compareStrings(a.created_at, b.created_at) || compareStrings(a.id, b.id),
+  )
+  const movies = [...heroMovies].sort(
+    (a, b) =>
+      compareStrings(a.movies?.release_date, b.movies?.release_date) ||
+      compareStrings(a.movies?.title, b.movies?.title) ||
+      compareStrings(a.movies?.id, b.movies?.id),
+  )
+  return { canonEvents: events, heroMovies: movies }
+}
+
 /** Runtime validation shared by both slug lookups (#503). */
 function buildHeroWithRelations(resolved: unknown): HeroWithRelations {
   const row = resolved as Record<string, unknown>
@@ -812,10 +839,13 @@ function buildHeroWithRelations(resolved: unknown): HeroWithRelations {
   const canonEvents = Array.isArray(row.canon_events) ? (row.canon_events as unknown[]) : []
   const heroMovies = Array.isArray(row.hero_movies) ? (row.hero_movies as unknown[]) : []
 
+  // #532: deterministic relation order (see sortHeroRelations).
+  const sorted = sortHeroRelations(canonEvents as CanonEvent[], heroMovies as { movies: Movie }[])
+
   return {
     ...(row as unknown as Hero),
-    canon_events: canonEvents as CanonEvent[],
-    hero_movies: heroMovies as { movies: Movie }[],
+    canon_events: sorted.canonEvents,
+    hero_movies: sorted.heroMovies,
   } as HeroWithRelations
 }
 
