@@ -62,9 +62,19 @@ export function sanitizeHeroUpdate(input: Partial<Hero>): Partial<Hero> | null {
     switch (field) {
       case 'alias':
       case 'name':
-      case 'origin_world':
         if (typeof value !== 'string' || value.trim() === '') return null
         update[field] = value.trim()
+        break
+
+      // #547: origin_world is nullable in the schema. A blank value from the
+      // create form means "no origin world", not an invalid payload.
+      case 'origin_world':
+        if (value === null) {
+          update[field] = null
+          break
+        }
+        if (typeof value !== 'string') return null
+        update[field] = value.trim() === '' ? null : value.trim()
         break
 
       case 'image_url': {

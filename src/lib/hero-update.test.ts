@@ -149,3 +149,16 @@ describe('sanitizeHeroUpdate', () => {
     expect(sanitizeHeroUpdate(partial({}))).toEqual({})
   })
 })
+
+describe('blank origin_world (#547)', () => {
+  it('treats an empty origin_world as NULL on create', () => {
+    const result = sanitizeHeroUpdate(partial({ origin_world: '' }))
+    expect(result).toEqual({ origin_world: null })
+  })
+
+  it('keeps a non-empty origin_world', () => {
+    expect(sanitizeHeroUpdate(partial({ origin_world: 'Earth-616' }))).toEqual({
+      origin_world: 'Earth-616',
+    })
+  })
+})
