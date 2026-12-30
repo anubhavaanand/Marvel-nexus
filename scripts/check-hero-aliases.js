@@ -36,10 +36,13 @@ async function checkAliases() {
       console.log(`\n📁 ${franchise}:`)
       console.log('='.repeat(60))
       byFranchise[franchise].forEach((hero) => {
+        // #618: whether a host is a broken image is decided by the shared
+        // allowlist, not a 'wikia' substring — static.wikia.nocookie.net is
+        // an accepted host.
         const imageStatus = hero.image_url
-          ? hero.image_url.includes('wikia') || hero.image_url.includes('vignette')
-            ? '⚠️  (Wikia)'
-            : '✅'
+          ? isAllowedImageUrl(hero.image_url)
+            ? '✅'
+            : '⚠️  (not an allowed host)'
           : '❌ (No Image)'
         console.log(`  ${imageStatus} "${hero.alias}" - ${hero.name}`)
       })
@@ -49,14 +52,12 @@ async function checkAliases() {
   console.log(`Total: ${data.length} heroes`)
   console.log('='.repeat(60))
 
-  // Check for broken image URLs
-  console.log('\n🔍 Checking for potentially broken images...\n')
-  const brokenImages = data.filter(
-    (h) => h.image_url && (h.image_url.includes('wikia') || h.image_url.includes('vignette')),
-  )
+  // Check for image URLs the app would reject (#618).
+  console.log('\n🔍 Checking for disallowed image URLs...\n')
+  const brokenImages = data.filter((h) => h.image_url && !isAllowedImageUrl(h.image_url))
 
   if (brokenImages.length > 0) {
-    console.log(`Found ${brokenImages.length} heroes with potentially broken Wikia URLs:\n`)
+    console.log(`Found ${brokenImages.length} heroes with disallowed image URLs:\n`)
     brokenImages.forEach((hero) => {
       console.log(`  - "${hero.alias}" (${hero.name})`)
       console.log(`    URL: ${hero.image_url}\n`)
