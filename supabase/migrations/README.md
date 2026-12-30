@@ -30,6 +30,7 @@ Ordered SQL migrations for the Multiverse Archive schema. Filenames use a
 | `021_movies_title_unique.sql`                       | Unique `movies.title` constraint; duplicate rows are merged and links re-pointed (#598).                     |
 | `022_hero_movies_role_check.sql`                    | Allowlist `hero_movies.role` to `main`/`lead`/`supporting`/`cameo` (#600).                                   |
 | `023_updated_at_columns.sql`                        | Adds `updated_at` + BEFORE UPDATE triggers to heroes/movies/canon_events/hero_movies (#603).                 |
+| `024_admin_password_epoch_rls.sql`                  | Locks `admin_password_epoch` to the service role: RLS + deny-anon policy + revoke anon/authenticated (#659). |
 
 ## How to apply
 
