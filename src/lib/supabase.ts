@@ -45,7 +45,7 @@ export function needsImageEnrichment(hero: { image_url?: string | null }): boole
 interface EnrichableHero {
   id: string
   image_url: string | null
-  actor_name?: string
+  actor_name?: string | null
   alias?: string
   name?: string
 }
@@ -157,7 +157,7 @@ export interface Hero {
   name: string
   alias: string
   slug: string
-  actor_name?: string
+  actor_name?: string | null
   franchise: 'MCU' | 'X-Men' | 'Spider-Verse' | 'Defenders' | 'DC' | 'Anime' | string
   origin_world: string | null
   powers: string[] | null

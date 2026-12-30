@@ -90,7 +90,11 @@ export function sanitizeHeroUpdate(input: Partial<Hero>): Partial<Hero> | null {
 
       case 'actor_name': {
         if (value !== null && typeof value !== 'string') return null
-        update[field] = value === null ? null : value.trim()
+        // #690: the Hero Manager clears the field by sending '' — store NULL
+        // instead of an empty string so the column only ever holds a real name
+        // or NULL.
+        const trimmed = value === null ? '' : value.trim()
+        update[field] = trimmed === '' ? null : trimmed
         break
       }
 
