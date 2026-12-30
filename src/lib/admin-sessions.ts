@@ -86,11 +86,26 @@ export async function ensurePasswordEpochFresh(password: string): Promise<void> 
 }
 
 /**
- * Gets the current password epoch from the database.
+ * How long a fetched epoch stays authoritative in this process.
+ *
+ * #661: every session validation used to query `admin_password_epoch`, doubling
+ * the auth overhead for a value that only changes when the password changes.
+ * The value is cached for a short window instead. A rotation performed in this
+ * process updates the cache immediately (see rotatePasswordEpoch), so the TTL
+ * only bounds how long another instance can lag — keep it short.
+ */
+const PASSWORD_EPOCH_TTL_MS = 30_000
+let passwordEpochFetchedAt = 0
+
+/**
+ * Gets the current password epoch, cached for PASSWORD_EPOCH_TTL_MS.
  * Falls back to the in-memory value if DB is unavailable.
  */
 async function getCurrentPasswordEpoch(): Promise<number> {
   if (!(await canUseSessionsTable())) {
+    return currentPasswordEpoch
+  }
+  if (passwordEpochFetchedAt > 0 && Date.now() - passwordEpochFetchedAt < PASSWORD_EPOCH_TTL_MS) {
     return currentPasswordEpoch
   }
   try {
@@ -102,6 +117,7 @@ async function getCurrentPasswordEpoch(): Promise<number> {
       .maybeSingle()
     if (!error && data) {
       currentPasswordEpoch = data.epoch
+      passwordEpochFetchedAt = Date.now()
       return data.epoch
     }
   } catch {
@@ -116,6 +132,9 @@ async function getCurrentPasswordEpoch(): Promise<number> {
  */
 export async function rotatePasswordEpoch(): Promise<number> {
   currentPasswordEpoch += 1
+  // #661: a rotation in this process must take effect immediately, so refresh
+  // the cache stamp alongside the value.
+  passwordEpochFetchedAt = Date.now()
   if (!(await canUseSessionsTable())) {
     return currentPasswordEpoch
   }
@@ -129,6 +148,7 @@ export async function rotatePasswordEpoch(): Promise<number> {
       .maybeSingle()
     if (!error && data) {
       currentPasswordEpoch = data.epoch
+      passwordEpochFetchedAt = Date.now()
       return data.epoch
     }
   } catch {
@@ -370,4 +390,6 @@ export function __resetDbModeForTest(): void {
   probePromise = null
   currentPasswordEpoch = 0
   lastKnownPasswordHash = null
+  // #661: drop the cached epoch so tests re-read it.
+  passwordEpochFetchedAt = 0
 }
