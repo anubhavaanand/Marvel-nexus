@@ -26,9 +26,11 @@ import { updateHeroAction, deleteHeroAction, createHeroAction } from '@/app/acti
 
 interface HeroManagerProps {
   initialHeroes: Hero[]
+  /** Called after a hero is created, updated or deleted (#596). */
+  onChanged?: () => void
 }
 
-export default function HeroManager({ initialHeroes }: HeroManagerProps) {
+export default function HeroManager({ initialHeroes, onChanged }: HeroManagerProps) {
   const [heroes, setHeroes] = useState<Hero[]>(initialHeroes)
   const [searchQuery, setSearchQuery] = useState('')
   const [editingHero, setEditingHero] = useState<Hero | null>(null)
@@ -80,6 +82,7 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
           isNew ? [saved, ...prev] : prev.map((h) => (h.id === saved.id ? saved : h)),
         )
         setEditingHero(null)
+        onChanged?.()
       } else {
         setSaveError(
           `Save failed (${result.kind}) — ${result.message} Your edits are preserved and the form is still open.`,
@@ -118,6 +121,7 @@ export default function HeroManager({ initialHeroes }: HeroManagerProps) {
       if (success) {
         setHeroes((prev) => prev.filter((h) => h.id !== id))
         setDeleteConfirm(null)
+        onChanged?.()
       } else {
         setDeleteErrors((prev) => ({
           ...prev,

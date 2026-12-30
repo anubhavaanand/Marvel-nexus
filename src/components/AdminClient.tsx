@@ -634,7 +634,7 @@ export default function AdminPage({
             <h2 className="text-xl font-orbitron text-white">Hero Manager</h2>
           </div>
 
-          <HeroManager initialHeroes={initialHeroes} />
+          <HeroManager initialHeroes={initialHeroes} onChanged={refreshStats} />
         </motion.div>
 
         {/* Quick Stats & Links */}
