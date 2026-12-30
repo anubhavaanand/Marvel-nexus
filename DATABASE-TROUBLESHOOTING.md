@@ -64,6 +64,9 @@ Visit your project dashboard and resume it.
 1. Go to https://supabase.com/dashboard
 2. Create a new project
 3. Run the SQL files in order in the SQL Editor: `supabase/schema.sql` (canonical schema), then `supabase/migrations/*` (additional tables including `heroes.slug` and `admin_sessions`), then `supabase/seed.sql` (initial data)
+
+   `schema.sql` is **not** a substitute for the migrations on an existing project: it re-asserts its own policies (dropping and recreating them, #584), but later hardening — row-level security on relations, the slug column, the password epoch — lives only in `supabase/migrations/`. Apply all migrations, in order, on top of `schema.sql`.
+
 4. Update `.env.local` with new credentials:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://YOUR_NEW_PROJECT.supabase.co
